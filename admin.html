@@ -1382,7 +1382,7 @@
         <div class="fg-2">
           <div class="fg">
             <label>Ім'я та прізвище</label
-            ><input id="t-name" placeholder="Маївський Павло" />
+            ><input id="t-name" placeholder="Павло" />
           </div>
           <div class="fg">
             <label>Посада</label
@@ -1422,6 +1422,14 @@
             accept="image/*"
             onchange="handlePhotoUpload(this)"
           />
+        </div>
+        <div class="fg">
+          <label>Опис на картці</label
+          ><textarea
+            id="t-desc"
+            rows="2"
+            placeholder="Одне-два речення під іменем на сайті"
+          ></textarea>
         </div>
         <div class="fg">
           <label>Біографія</label
@@ -2260,6 +2268,7 @@
               badge: "",
               spec: "",
               src: "",
+              desc: "",
               bio: "",
               education: [],
               skills: [],
@@ -2286,6 +2295,7 @@
           hint.textContent = "JPG, PNG, WebP · макс. 5 МБ";
         }
         document.getElementById("t-photo-file").value = "";
+        document.getElementById("t-desc").value = t.desc || "";
         document.getElementById("t-bio").value = t.bio || "";
         document.getElementById("t-years").value = (t.stats || {}).years || "";
         document.getElementById("t-dogs").value = (t.stats || {}).dogs || "";
@@ -2316,6 +2326,7 @@
           badge: document.getElementById("t-badge").value.trim(),
           spec: document.getElementById("t-spec").value.trim(),
           src: photoChanged ? currentPhotoSrc : prev.src || "",
+          desc: document.getElementById("t-desc").value.trim(),
           bio: document.getElementById("t-bio").value.trim(),
           stats: {
             years: parseInt(document.getElementById("t-years").value) || 0,

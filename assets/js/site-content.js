@@ -82,14 +82,37 @@
     },
   ];
 
+  // Order = order on the site. `desc` is the short text on the team card.
   const TRAINERS = [
     {
-      name: "Маївський Павло",
+      name: "Вікторія",
+      role: "Адміністратор",
+      photo: "Вікторія",
+      src: "assets/images/team-viktoria.jpg",
+      desc: "Людина, яка тримає все під контролем і завжди зустрічає з усмішкою.",
+    },
+    {
+      name: "Олеся",
+      role: "Зооняня",
+      photo: "Олеся",
+      src: "assets/images/team-olesia.jpg",
+      desc: "Дисципліна — її суперсила! Навчає порядку не лише хвостиків, а й усю команду.",
+    },
+    {
+      name: "Валерія",
+      role: "Зооняня",
+      photo: "Валерія",
+      src: "assets/images/team-valeria.jpg",
+      desc: "Для неї кожен хвостик — як власна дитинка. Огортає турботою, ніжністю та увагою.",
+    },
+    {
+      name: "Павло",
       role: "Кінолог‑інструктор",
       badge: "~300 собак",
       photo: "Pavlo",
       spec: "Дресирування з 2016",
-      src: "assets/images/team-3.png",
+      src: "assets/images/team-pavlo.jpg",
+      desc: "З 2016 року допомагає хвостикам опановувати нові навички, а їхнім власникам — знаходити взаєморозуміння з улюбленцями.",
       bio: "З дитинства захоплювався собаками. У 2014 р. закінчив аграрний коледж за спеціальністю «ветеринарія». У 2014–2016 рр. — молодший кінолог‑інструктор ТОВ «Секюрайті». З 2016 року займається дресируванням собак — вивчив близько 300 вихованців.",
       education: [
         "Аграрний коледж — ветеринарія, 2014",
@@ -108,12 +131,38 @@
       languages: ["Українська"],
     },
     {
-      name: "Попадюк Тарас",
+      name: "Вероніка",
+      role: "Зоопсихолог, кінолог",
+      badge: "Вроцлав",
+      photo: "Veronika",
+      spec: "Корекція поведінки",
+      src: "assets/images/team-veronika.jpg",
+      desc: "Допомагає зрозуміти хвостиків, знайти з ними спільну мову та виховати гармонійні стосунки.",
+      bio: "Закінчила курси зоопсихології у м. Вроцлав (Польща). Працювала в собачому притулку та займалася консультаціями, допомагаючи людям виправляти поведінку собак вдома. З 2021 р. — службова кінологія.",
+      education: [
+        "Курси зоопсихології, Вроцлав, Польща",
+        "Робота в собачому притулку",
+        "Службова кінологія з 2021",
+      ],
+      skills: [
+        "Реактивність на поводку",
+        "Страхи та фобії",
+        "Консультації вдома",
+        "Робота з притульними",
+      ],
+      stats: { years: 5, dogs: 180, satisf: "98%" },
+      favorite: "Безпородні врятовані",
+      quote: "Якщо ваша собака робить все, що їй заманеться — є рішення.",
+      languages: ["Українська", "Польська"],
+    },
+    {
+      name: "Тарас",
       role: "Кінолог, ветфельдшер",
       badge: "ЛНУВМ",
       photo: "Taras",
       spec: "Спільна мова з кожною",
-      src: "assets/images/team-2.png",
+      src: "assets/images/team-taras.jpg",
+      desc: "Поєднує знання поведінки та здоров’я собак, щоб кожен хвостик отримував професійний і дбайливий підхід.",
       bio: "Тварини для нього все. Закінчив Рогатинський коледж та Львівський університет за фахом «ветеринарна медицина». 2 роки працював у ветклініці. З 2022 р. займається дресируванням.",
       education: [
         "Рогатинський коледж — ветмедицина",
@@ -132,28 +181,25 @@
       languages: ["Українська"],
     },
     {
-      name: "Плещинська Вероніка",
-      role: "Зоопсихолог, кінолог",
-      badge: "Вроцлав",
-      photo: "Veronika",
-      spec: "Корекція поведінки",
-      src: "assets/images/team-1.png",
-      bio: "Закінчила курси зоопсихології у м. Вроцлав (Польща). Працювала в собачому притулку та займалася консультаціями, допомагаючи людям виправляти поведінку собак вдома. З 2021 р. — службова кінологія.",
-      education: [
-        "Курси зоопсихології, Вроцлав, Польща",
-        "Робота в собачому притулку",
-        "Службова кінологія з 2021",
-      ],
-      skills: [
-        "Реактивність на поводку",
-        "Страхи та фобії",
-        "Консультації вдома",
-        "Робота з притульними",
-      ],
-      stats: { years: 5, dogs: 180, satisf: "98%" },
-      favorite: "Безпородні врятовані",
-      quote: "Якщо ваша собака робить все, що їй заманеться — є рішення.",
-      languages: ["Українська", "Польська"],
+      name: "Анастасія",
+      role: "Зооняня",
+      photo: "Анастасія",
+      src: "assets/images/team-anastasia.jpg",
+      desc: "Уже 3 роки дарує нашим хвостикам турботу, любов і відчуття дому.",
+    },
+    {
+      name: "Галина",
+      role: "Техпрацівниця",
+      photo: "Галина",
+      src: "assets/images/team-halyna.jpg",
+      desc: "Наша невтомна бджілка, завдяки якій навколо завжди чистота, затишок і порядок.",
+    },
+    {
+      name: "Роксолана",
+      role: "Грумер",
+      photo: "Роксолана",
+      src: "assets/images/team-roksolana.jpg",
+      desc: "Майстриня краси, яка перетворює кожного хвостика на справжню зірочку.",
     },
   ];
 
@@ -294,7 +340,7 @@
 
   // Bump when the shape/meaning of saved content changes; admin.html stores it as `schema`
   // next to `json` in each site_content doc (and as localStorage `dc_content_schema`).
-  const SCHEMA = 2;
+  const SCHEMA = 3;
 
   // Values the pre-v2 admin.html defaults seeded into Firestore that never matched the site.
   const LEGACY_VALUES = new Set([
@@ -304,7 +350,18 @@
     "Заняття у міні‑групі.",
     "Вигул, ментальні ігри, фізична активність.",
     "Повноцінні курси дресирування.",
+    // pre-v3 trainer photos, replaced by the card-cropped team-<name>.jpg
+    "assets/images/team-1.png",
+    "assets/images/team-2.png",
+    "assets/images/team-3.png",
   ]);
+
+  // v3 shows first names only; saved trainers are matched to defaults by name.
+  const LEGACY_NAMES = {
+    "Маївський Павло": "Павло",
+    "Попадюк Тарас": "Тарас",
+    "Плещинська Вероніка": "Вероніка",
+  };
 
   const DEFAULTS = { services: SERVICES, trainers: TRAINERS, pricing: PRICING_GROUPS };
   const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -318,13 +375,15 @@
   }
 
   // Saved items keep their order and membership; fields they lack (or an empty `src`) come from
-  // the matching default item. For pre-v2 data, leftover old-admin defaults are replaced and
+  // the matching default item. For older-schema data, leftover old defaults are replaced and
   // default items that seed dropped are restored.
   function merge(kind, saved, schema) {
     const defs = defaults(kind);
     if (!Array.isArray(saved)) return defs;
     const legacy = !(schema >= SCHEMA);
     const byKey = new Map(defs.map((d) => [keyOf(kind, d), d]));
+    if (legacy && kind === "trainers")
+      saved = saved.map((t) => (LEGACY_NAMES[t.name] ? { ...t, name: LEGACY_NAMES[t.name] } : t));
     const out = saved.map((item) => {
       const def = byKey.get(keyOf(kind, item));
       if (!def) return item;
@@ -341,6 +400,14 @@
         if (!out.some((x) => keyOf(kind, x) === keyOf(kind, d)))
           out.splice(Math.min(i, out.length), 0, d);
       });
+      // pre-v3 had 3 trainers in another order — lay the team out as the defaults do
+      if (kind === "trainers") {
+        const rank = (t) => {
+          const r = defs.findIndex((d) => d.name === t.name);
+          return r < 0 ? defs.length : r;
+        };
+        out.sort((a, b) => rank(a) - rank(b));
+      }
     }
     return out;
   }

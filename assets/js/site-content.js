@@ -338,9 +338,168 @@
     },
   ];
 
+  // grooming.html price categories. `groups` are titled sub-blocks (Купання / Стрижка без купання).
+  const GROOMING = [
+    {
+      id: "hygiene",
+      label: "Гігієнічний догляд",
+      desc: "Купання, сушка та базовий догляд — для довгошерстних порід",
+      note: "Ціна залежить від стану шерсті та темпераменту тварини. Сильне розколтунювання оплачується окремо.",
+      includes: [
+        "Купання з профкосметикою",
+        "Сушка",
+        "Розчісування",
+        "Стрижка кігтів",
+        "Чищення вух",
+        "Протирання очей",
+        "Стрижка подушечок лап",
+      ],
+      rows: [
+        { name: "Йоркширський тер'єр", price: "800 ₴" },
+        { name: "Мальтезе", price: "800 ₴" },
+        { name: "Той-пудель", price: "800–850 ₴" },
+        { name: "Метис до 10 кг", price: "650–750 ₴" },
+        { name: "Метис 10–25 кг", price: "900–1050 ₴" },
+        { name: "Метис 25–45 кг", price: "1100–1200 ₴" },
+      ],
+    },
+    {
+      id: "full",
+      label: "Повний комплекс",
+      desc: "Гігієнічний догляд + модельна або породна стрижка",
+      note: "Повний комплекс включає всі процедури гігієнічного догляду + модельну або породну стрижку, стрижку хвостика та фінішне полірування.",
+      includes: [
+        "Повний гігієнічний догляд",
+        "Модельна / породна стрижка",
+        "Стрижка хвостика",
+        "Полірування шерсті",
+      ],
+      rows: [
+        { name: "Йоркширський тер'єр", price: "900–1000 ₴" },
+        { name: "Мальтезе", price: "950–1050 ₴" },
+        { name: "Мініатюрний пудель", price: "1000–1100 ₴" },
+        { name: "Кокер-спанієль", price: "1100–1250 ₴" },
+        { name: "Золотистий ретривер", price: "1300–1500 ₴" },
+        { name: "Великий пудель", price: "від 1500 ₴" },
+      ],
+    },
+    {
+      id: "hard",
+      label: "Жорсткошерстні та короткошерстні",
+      desc: "Купання, фурмінація, тримінг, полірування",
+      note: "Ціна залежить від ступеня линьки та стану шерсті. При перевищенні вагової категорії — +15–20% до ціни.",
+      includes: [
+        "Купання з профшампунем",
+        "Сушка та вичісування",
+        "Тримінг / Фурмінація",
+        "Стрижка кігтів",
+        "Чищення вух",
+      ],
+      rows: [
+        { name: "Мопс / Французький бульдог", price: "700–800 ₴" },
+        { name: "Такса", price: "700–750 ₴" },
+        { name: "Ягдтер'єр / Фокстер'єр", price: "900–1050 ₴" },
+        { name: "Нім. вівчарка (Експрес линька)", price: "900 ₴" },
+        { name: "Хаскі / Лабрадор", price: "1200–1400 ₴" },
+        { name: "Велика порода 35+ кг", price: "від 1600 ₴" },
+      ],
+    },
+    {
+      id: "cats",
+      label: "Кішки",
+      desc: "Сухе вичісування або повне купання",
+      note: "Рекомендуємо заздалегідь уточнити темперамент улюбленця. При агресії майстер може попросити власника бути присутнім.",
+      includes: [
+        "Розчісування",
+        "Вичісування підшерстку",
+        "Стрижка кігтів",
+        "+ Купання (повний пакет)",
+        "+ Сушка (повний пакет)",
+      ],
+      rows: [
+        { name: "Звичайний кіт — сухе вичісування", price: "700 ₴" },
+        { name: "Британець — сухе вичісування", price: "800 ₴" },
+        { name: "Звичайний кіт — повний пакет", price: "1000 ₴" },
+        { name: "Британець — повний пакет", price: "1100 ₴" },
+        { name: "Мейн-кун — повний пакет", price: "1400 ₴" },
+      ],
+    },
+    {
+      id: "extra",
+      icon: "➕",
+      label: "Додаткові послуги",
+      desc: "Послуги",
+      note: "",
+      groups: [
+        {
+          icon: "🛁",
+          title: "Купання",
+          note: "",
+          rows: [
+            { name: "до 7 кг", price: "600 ₴" },
+            { name: "від 7 кг", price: "від 700 ₴" },
+            { name: "від 15–45 кг", price: "від 900 ₴" },
+          ],
+        },
+        {
+          icon: "✂️",
+          title: "Стрижка без купання",
+          note: "якщо песик попередньо чистий",
+          rows: [
+            { name: "Йоркширський тер'єр", price: "700 ₴" },
+            { name: "Бівер йорк. тер'єр", price: "750 ₴" },
+            { name: "Пікінес", price: "700 ₴" },
+            { name: "Болонка", price: "700 ₴" },
+            { name: "Шит-цу", price: "750 ₴" },
+            { name: "Кавалер-чарльз-кінг", price: "750 ₴" },
+            { name: "Спаніель", price: "900 ₴" },
+          ],
+        },
+      ],
+      rows: [
+        { name: "Стрижка кігтів", price: "200 ₴" },
+        { name: "Чищення вух", price: "150 ₴" },
+        { name: "Розколтунювання", price: "від 250 ₴" },
+        { name: "Чищення зубів (гель)", price: "170 ₴" },
+        { name: "Стрижка мордочки", price: "+200 ₴" },
+      ],
+    },
+  ];
+
+  // grooming.html hero subtitle + stats (phone/instagram/address are unused leftovers).
+  const GROOMING_META = {
+    subtitle: "Місце де ваш улюбленець почуває себе комфортно",
+    stats: [
+      { num: "5+", label: "років досвіду" },
+      { num: "500+", label: "щасливих клієнтів" },
+      { num: "100%", label: "прозорість" },
+    ],
+    phone1: "+380 66 723 51 02",
+    phone2: "+380 98 901 39 88",
+    instagram: "dog_care_grooming_if",
+    address: "вул. Молодіжка, 40, Івано-Франківськ",
+  };
+
+  const SOCIALS = {
+    instagram: "",
+    youtube: "",
+    tiktok: "",
+    viber: "+380989013988",
+    telegram: "https://t.me/dogcare888",
+  };
+
+  // Page-level texts/images. Filled section by section; an absent field always falls back
+  // to these, so the site looks the same until an admin publishes a change.
+  const CONTACTS = {};
+  const HOME = {};
+  const GROOMING_PAGE = {};
+
   // Bump when the shape/meaning of saved content changes; admin.html stores it as `schema`
   // next to `json` in each site_content doc (and as localStorage `dc_content_schema`).
-  const SCHEMA = 3;
+  // Migrations are versioned: each one runs only for data saved before its version.
+  //   3 — first-name trainer keys, new team members, card-cropped photos
+  //   4 — drafts/publish; grooming " · " rows folded into groups; socials without bot token
+  const SCHEMA = 4;
 
   // Values the pre-v2 admin.html defaults seeded into Firestore that never matched the site.
   const LEGACY_VALUES = new Set([
@@ -363,39 +522,56 @@
     "Плещинська Вероніка": "Вероніка",
   };
 
-  const DEFAULTS = { services: SERVICES, trainers: TRAINERS, pricing: PRICING_GROUPS };
-  const clone = (v) => JSON.parse(JSON.stringify(v));
+  // Every editable site_content doc: how it merges with defaults and where pages cache it.
+  const DOCS = {
+    services: { kind: "list", def: SERVICES, ls: "dc_services" },
+    trainers: { kind: "list", def: TRAINERS, ls: "dc_trainers" },
+    pricing: { kind: "list", def: PRICING_GROUPS, ls: "dc_pricing" },
+    grooming: { kind: "grooming", def: GROOMING, ls: "dc_grooming" },
+    socials: { kind: "object", def: SOCIALS, ls: "dc_socials" },
+    grooming_meta: { kind: "meta", def: GROOMING_META, ls: "dc_grooming_meta" },
+    contacts: { kind: "object", def: CONTACTS, ls: "dc_contacts" },
+    home: { kind: "object", def: HOME, ls: "dc_home" },
+    grooming_page: { kind: "object", def: GROOMING_PAGE, ls: "dc_grooming_page" },
+  };
+  const KEYS = Object.keys(DOCS);
+
+  const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
   const keyOf = (kind, item) => (kind === "trainers" ? item.name : item.id);
   // Old admin defaults used ' where the site uses ’ — treat such values as unedited.
   const sameText = (a, b) =>
     JSON.stringify(a).replace(/’/g, "'") === JSON.stringify(b).replace(/’/g, "'");
+  // Image fields: an empty value means "use the default picture"
+  const isImageKey = (k) => /^(src|img|photo_src)$|(Img|Src)$/.test(k);
 
-  function defaults(kind) {
-    return clone(DEFAULTS[kind]);
+  function defaults(key) {
+    return clone(DOCS[key].def);
   }
 
   // Saved items keep their order and membership; fields they lack (or an empty `src`) come from
-  // the matching default item. For older-schema data, leftover old defaults are replaced and
-  // default items that seed dropped are restored.
-  function merge(kind, saved, schema) {
+  // the matching default item. For pre-v3 data, leftover old defaults are replaced and default
+  // items that seed dropped are restored.
+  function mergeList(kind, saved, schema) {
     const defs = defaults(kind);
     if (!Array.isArray(saved)) return defs;
-    const legacy = !(schema >= SCHEMA);
+    const v3 = !(schema >= 3);
+    if (v3 && kind === "pricing") saved = migrateHotel(saved);
     const byKey = new Map(defs.map((d) => [keyOf(kind, d), d]));
-    if (legacy && kind === "trainers")
+    if (v3 && kind === "trainers")
       saved = saved.map((t) => (LEGACY_NAMES[t.name] ? { ...t, name: LEGACY_NAMES[t.name] } : t));
     const out = saved.map((item) => {
       const def = byKey.get(keyOf(kind, item));
-      if (!def) return item;
-      const merged = { ...def, ...item };
+      if (!def) return clone(item);
+      const merged = { ...def, ...clone(item) };
       Object.keys(def).forEach((f) => {
         const v = item[f];
         if (v === undefined || (f === "src" && !v)) merged[f] = def[f];
-        else if (legacy && (LEGACY_VALUES.has(v) || sameText(v, def[f]))) merged[f] = def[f];
+        else if (v3 && (LEGACY_VALUES.has(v) || sameText(v, def[f]))) merged[f] = def[f];
       });
       return merged;
     });
-    if (legacy) {
+    if (v3) {
       defs.forEach((d, i) => {
         if (!out.some((x) => keyOf(kind, x) === keyOf(kind, d)))
           out.splice(Math.min(i, out.length), 0, d);
@@ -412,6 +588,133 @@
     return out;
   }
 
+  // Very old admin data: separate hotel/hotel2/hotel3 groups → one hotel group with weight tabs
+  function migrateHotel(p) {
+    const h1 = p.find((g) => g.id === "hotel" && g.rows);
+    const h2 = p.find((g) => g.id === "hotel2");
+    const h3 = p.find((g) => g.id === "hotel3");
+    if (!(h1 && h2 && h3)) return p;
+    const merged = {
+      id: "hotel",
+      label: "Зооготель",
+      icon: "🏡",
+      desc: "Передержка з прогулянками і доглядом. Ціни залежать від ваги собаки.",
+      weightTabs: [
+        { label: "до 10 кг", rows: h1.rows },
+        { label: "10–25 кг", rows: h2.rows },
+        { label: "від 25 кг", rows: h3.rows },
+      ],
+    };
+    return p.filter((g) => g.id !== "hotel2" && g.id !== "hotel3").map((g) => (g.id === "hotel" ? merged : g));
+  }
+
+  // grooming categories are shown as saved (no per-field default fill), as grooming.html always did.
+  // Pre-v4: drop retired categories, fix an old subtitle, give default `groups` to categories that
+  // lack them, and fold rows named "Група · пункт" into that group — the page used to do this
+  // folding while rendering (keeping the group's own row on a name clash), so the output is the same.
+  function mergeGrooming(saved, schema) {
+    if (!Array.isArray(saved)) return defaults("grooming");
+    const out = clone(saved);
+    if (schema >= 4) return out;
+    const defs = defaults("grooming");
+    return out
+      .filter((c) => c.id !== "bathing" && c.id !== "haircut_only")
+      .map((c) => {
+        if (c.desc === "Послуги à la carte") c.desc = "Послуги";
+        const def = defs.find((d) => d.id === c.id);
+        if (def && def.groups && !c.groups) c.groups = def.groups;
+        const groups = (c.groups || []).map((g) => ({ ...g, rows: (g.rows || []).slice() }));
+        const plain = [];
+        (c.rows || []).forEach((r) => {
+          const i = (r.name || "").indexOf(" · ");
+          if (i < 0) return plain.push(r);
+          const title = r.name.slice(0, i);
+          const item = { ...r, name: r.name.slice(i + 3) };
+          let g = groups.find((x) => x.title === title);
+          if (!g) {
+            g = { title, note: "", rows: [] };
+            groups.push(g);
+          }
+          if (!g.rows.some((x) => x.name === item.name)) g.rows.push(item);
+        });
+        c.rows = plain;
+        if (groups.length) c.groups = groups;
+        return c;
+      });
+  }
+
+  // Objects merge field by field; arrays and plain values are taken whole from what was saved.
+  function deepMerge(def, saved) {
+    if (saved === undefined || saved === null) return clone(def);
+    if (isObj(def) && isObj(saved)) {
+      const out = {};
+      new Set([...Object.keys(def), ...Object.keys(saved)]).forEach((k) => {
+        const v = saved[k];
+        out[k] = isImageKey(k) && v === "" && def[k] ? def[k] : deepMerge(def[k], v);
+      });
+      return out;
+    }
+    return clone(saved);
+  }
+
+  const OLD_GROOMING_SUBTITLE =
+    "Спостерігайте за доглядом вашого улюбленця в режимі реального часу. Скляні стіни, відкритий простір, повна прозорість.";
+
+  // The one merge rule for every doc: saved data (Firestore / cache / draft) + defaults.
+  function mergeDoc(key, saved, schema) {
+    const doc = DOCS[key];
+    if (!doc) throw new Error("Unknown content doc: " + key);
+    if (doc.kind === "list") return mergeList(key, saved, schema);
+    if (doc.kind === "grooming") return mergeGrooming(saved, schema);
+    if (!isObj(saved)) return defaults(key);
+    let s = clone(saved);
+    if (!(schema >= 4)) {
+      if (key === "socials") {
+        delete s.tgBotToken;
+        delete s.tgChatId;
+      }
+      // grooming.html always replaced this old admin subtitle with the current one
+      if (key === "grooming_meta" && s.subtitle === OLD_GROOMING_SUBTITLE) s.subtitle = GROOMING_META.subtitle;
+    }
+    if (doc.kind === "meta") return Object.assign(defaults(key), s); // shallow, as before
+    return deepMerge(doc.def, s);
+  }
+
+  // Back-compat name used by older callers
+  function merge(kind, saved, schema) {
+    return mergeDoc(kind, saved, schema);
+  }
+
+  // ── Text helpers ──
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // Titles typed in admin: *word* → accent (<em>), a new line → <br>. Nothing else is markup.
+  function richTokens(s) {
+    const out = [];
+    String(s == null ? "" : s)
+      .split("\n")
+      .forEach((line, li) => {
+        if (li) out.push({ br: true });
+        line.split(/\*([^*]+)\*/).forEach((part, i) => {
+          if (part) out.push(i % 2 ? { em: part } : { text: part });
+        });
+      });
+    return out;
+  }
+  function richHtml(s, emClass) {
+    const cls = emClass ? ' class="' + esc(emClass) + '"' : "";
+    return richTokens(s)
+      .map((t) => (t.br ? "<br />" : t.em ? "<em" + cls + ">" + esc(t.em) + "</em>" : esc(t.text)))
+      .join("");
+  }
+
   // Links typed in admin.html end up in href attributes: allow web, mail, phone and messenger
   // links plus relative paths/anchors, never `javascript:` or other schemes.
   function safeUrl(u) {
@@ -423,5 +726,182 @@
     return u; // relative path or #anchor
   }
 
-  window.DCContent = { SCHEMA, defaults, merge, safeUrl };
+  // "+380 66 723 51 02" → "tel:+380667235102"
+  function telHref(phone) {
+    const p = String(phone || "").replace(/[^\d+]/g, "");
+    return p ? "tel:" + p : "";
+  }
+
+  // ── Loading on the public pages ──
+  // load(keys) → { data, ready }:
+  //   data  — merged content from the localStorage cache (or defaults), available immediately;
+  //   ready — Promise<{ data, changed }> once Firestore answered. With ?preview=1 and a signed-in
+  //           admin, drafts (site_content_draft) are layered over the published docs; preview
+  //           never writes to the cache, so visitors' (and the admin's own) normal view stays clean.
+  const PREVIEW = typeof location !== "undefined" && /[?&]preview=1(&|$)/.test(location.search);
+  const AUTH_SDK = "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js";
+
+  function lsGet(k) {
+    try {
+      return JSON.parse(localStorage.getItem(k));
+    } catch (e) {
+      return null;
+    }
+  }
+  function lsSet(k, v) {
+    try {
+      localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
+    } catch (e) {}
+  }
+
+  function fromCache(key) {
+    const schema = parseInt(lsGet("dc_content_schema")) || 0;
+    return mergeDoc(key, lsGet(DOCS[key].ls), schema);
+  }
+
+  function hasFirestore() {
+    return typeof firebase !== "undefined" && firebase.firestore;
+  }
+
+  function readDoc(coll, key) {
+    return firebase
+      .firestore()
+      .collection(coll)
+      .doc(key)
+      .get()
+      .then((snap) => {
+        const d = snap.exists ? snap.data() : null;
+        if (!d || typeof d.json !== "string") return null;
+        return { value: JSON.parse(d.json), schema: d.schema };
+      });
+  }
+
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = res;
+      s.onerror = () => rej(new Error("Не вдалося завантажити " + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  // Resolves to the signed-in Firebase user (or null) — only used in preview mode
+  async function previewUser() {
+    if (!firebase.auth) await loadScript(AUTH_SDK);
+    return new Promise((res) => {
+      const off = firebase.auth().onAuthStateChanged((u) => {
+        if (typeof off === "function") off();
+        res(u || null);
+      });
+    });
+  }
+
+  function load(keys) {
+    const data = {};
+    keys.forEach((k) => (data[k] = fromCache(k)));
+    const ready = (async () => {
+      if (!hasFirestore()) return { data, changed: [] };
+      const pub = await Promise.all(
+        keys.map((k) =>
+          readDoc("site_content", k).then(
+            (r) => ({ ok: true, r }),
+            () => ({ ok: false }),
+          ),
+        ),
+      );
+      let drafts = null;
+      let previewState = null;
+      if (PREVIEW) {
+        previewState = { signedIn: false, drafts: [], error: null };
+        try {
+          const user = await previewUser();
+          if (user) {
+            previewState.signedIn = true;
+            drafts = await Promise.all(keys.map((k) => readDoc("site_content_draft", k).catch(() => null)));
+          }
+        } catch (e) {
+          previewState.error = e.message;
+        }
+      }
+      const changed = [];
+      keys.forEach((k, i) => {
+        const p = pub[i];
+        let next = data[k];
+        if (p.ok) next = mergeDoc(k, p.r ? p.r.value : null, p.r ? p.r.schema : SCHEMA);
+        const dr = drafts && drafts[i];
+        if (dr) {
+          next = mergeDoc(k, dr.value, dr.schema);
+          previewState.drafts.push(k);
+        }
+        if (JSON.stringify(next) !== JSON.stringify(data[k])) {
+          data[k] = next;
+          changed.push(k);
+        }
+        if (!PREVIEW && p.ok) lsSet(DOCS[k].ls, next);
+      });
+      if (!PREVIEW && pub.every((p) => p.ok)) lsSet("dc_content_schema", String(SCHEMA));
+      if (PREVIEW) showPreviewBanner(previewState);
+      return { data, changed };
+    })();
+    return { data, ready };
+  }
+
+  const DOC_LABELS = {
+    services: "Послуги",
+    trainers: "Команда",
+    pricing: "Ціни",
+    grooming: "Прайс грумінгу",
+    socials: "Соцмережі",
+    grooming_meta: "Грумінг: hero",
+    contacts: "Контакти",
+    home: "Головна",
+    grooming_page: "Сторінка грумінгу",
+  };
+
+  function showPreviewBanner(st) {
+    if (document.getElementById("dc-preview-bar")) document.getElementById("dc-preview-bar").remove();
+    const bar = document.createElement("div");
+    bar.id = "dc-preview-bar";
+    bar.setAttribute("role", "status");
+    bar.style.cssText =
+      "position:fixed;left:12px;bottom:12px;z-index:2147483000;max-width:calc(100vw - 24px);" +
+      "background:#1a1814;color:#fff;border-radius:14px;padding:10px 14px;font:600 13px/1.4 system-ui,sans-serif;" +
+      "box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center;flex-wrap:wrap";
+    let msg;
+    if (st.error) msg = "Перегляд недоступний: " + esc(st.error);
+    else if (!st.signedIn) msg = "Увійдіть в адмінку, щоб бачити чернетки. Зараз показано опубліковану версію.";
+    else if (!st.drafts.length) msg = "Попередній перегляд: чернеток на цій сторінці немає, показано опубліковане.";
+    else
+      msg =
+        "Попередній перегляд чернеток (" +
+        st.drafts.map((k) => esc(DOC_LABELS[k] || k)).join(", ") +
+        "). Відвідувачі цього ще не бачать.";
+    const plain = location.pathname + location.search.replace(/([?&])preview=1(&|$)/, "$1").replace(/[?&]$/, "") + location.hash;
+    bar.innerHTML =
+      '<span style="color:#ffd23f">👁</span><span>' +
+      msg +
+      '</span><a href="admin.html" style="color:#ffd23f">Адмінка</a><a href="' +
+      esc(plain) +
+      '" style="color:#fff;opacity:.7">Вийти з перегляду</a>';
+    (document.body || document.documentElement).appendChild(bar);
+  }
+
+  window.DCContent = {
+    SCHEMA,
+    KEYS,
+    DOCS,
+    DOC_LABELS,
+    PREVIEW,
+    defaults,
+    merge,
+    mergeDoc,
+    deepMerge,
+    load,
+    esc,
+    richTokens,
+    richHtml,
+    safeUrl,
+    telHref,
+  };
 })();

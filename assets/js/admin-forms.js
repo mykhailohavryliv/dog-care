@@ -1,0 +1,465 @@
+/* Dog Care admin — schema-driven form engine (no build step, plain DOM).
+   A form is a list of field definitions bound to an object; every edit writes straight into that
+   object and calls ctx.onChange(). Values are only ever put into the DOM via textContent/value,
+   so nothing typed in the admin is interpreted as HTML here.
+
+   Field types: text, url, email, phone, number, textarea, title, select, checkbox, info,
+                list (strings), repeater (objects), group (nested object), inline (collapsible block
+                of fields on the same object), image.
+   Common props: key, label, hint, placeholder, half (two per row), rows (textarea).
+   repeater: fields, newItem(), summary(item, i), min, max, addLabel, itemLabel
+   group:    fields, collapsible, collapsed
+   image:    aspect (CSS aspect-ratio of the preview), maxSize (px, longest side)
+   ctx: { onChange(), uploadImage(file, maxSize) → Promise<url>, defaultAt(path) → value|undefined,
+          readOnly } */
+(function () {
+  function h(tag, props, ...children) {
+    const el = document.createElement(tag);
+    if (props)
+      for (const k in props) {
+        const v = props[k];
+        if (v === undefined || v === null || v === false) continue;
+        if (k === "class") el.className = v;
+        else if (k === "text") el.textContent = v;
+        else if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+        else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+        else if (k in el && k !== "list") el[k] = v;
+        else el.setAttribute(k, v === true ? "" : v);
+      }
+    children.flat().forEach((c) => {
+      if (c === null || c === undefined || c === false) return;
+      el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return el;
+  }
+
+  const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  // Repeater items stay open across re-renders (keyed by the item object itself)
+  const openItems = new WeakSet();
+
+  function label(f) {
+    if (!f.label) return null;
+    return h("label", { class: "ff-label", text: f.label });
+  }
+  function hint(f, extra) {
+    const t = [f.hint, extra].filter(Boolean).join(" ");
+    return t ? h("div", { class: "ff-hint", text: t }) : null;
+  }
+
+  function wrap(f, control, extraHint) {
+    return h(
+      "div",
+      { class: "ff" + (f.half ? " ff-half" : "") + (f.wide ? " ff-wide" : "") },
+      label(f),
+      control,
+      hint(f, extraHint),
+    );
+  }
+
+  const RICH_HINT = "*слово* — виділення, Enter — новий рядок.";
+
+  function inputField(f, obj, ctx) {
+    const type = { url: "url", email: "email", phone: "tel", number: "number" }[f.type] || "text";
+    const cur = obj[f.key];
+    const inp = h("input", {
+      class: "ff-input",
+      type: type === "url" ? "text" : type,
+      placeholder: f.placeholder || "",
+      value: cur === undefined || cur === null ? "" : String(cur),
+      readOnly: !!ctx.readOnly,
+    });
+    const warn = h("div", { class: "ff-warn hidden" });
+    const check = () => {
+      if (f.type !== "url") return;
+      const v = inp.value.trim();
+      const bad = v && DCContent.safeUrl(v) === "#";
+      warn.textContent = bad ? "Таке посилання не підтримується: почніть з https://, mailto:, tel: або вкажіть шлях на сайті." : "";
+      warn.classList.toggle("hidden", !bad);
+    };
+    inp.addEventListener("input", () => {
+      let v = inp.value;
+      if (f.type === "number") v = v === "" ? "" : Number(v);
+      obj[f.key] = v;
+      check();
+      ctx.onChange();
+    });
+    inp.addEventListener("blur", () => {
+      if (f.type !== "number" && typeof obj[f.key] === "string" && obj[f.key] !== obj[f.key].trim()) {
+        obj[f.key] = obj[f.key].trim();
+        inp.value = obj[f.key];
+        ctx.onChange();
+      }
+    });
+    check();
+    const el = wrap(f, inp);
+    el.appendChild(warn);
+    return el;
+  }
+
+  function textareaField(f, obj, ctx) {
+    const ta = h("textarea", {
+      class: "ff-input ff-textarea",
+      rows: f.rows || (f.type === "title" ? 2 : 3),
+      placeholder: f.placeholder || "",
+      value: obj[f.key] == null ? "" : String(obj[f.key]),
+      readOnly: !!ctx.readOnly,
+    });
+    ta.addEventListener("input", () => {
+      obj[f.key] = ta.value;
+      ctx.onChange();
+    });
+    return wrap(f, ta, f.type === "title" ? RICH_HINT : "");
+  }
+
+  function selectField(f, obj, ctx) {
+    const sel = h(
+      "select",
+      { class: "ff-input", disabled: !!ctx.readOnly },
+      (f.options || []).map((o) => h("option", { value: o.value, text: o.label })),
+    );
+    sel.value = obj[f.key] == null ? (f.options[0] || {}).value : obj[f.key];
+    sel.addEventListener("change", () => {
+      obj[f.key] = sel.value;
+      ctx.onChange();
+    });
+    return wrap(f, sel);
+  }
+
+  function checkboxField(f, obj, ctx) {
+    const cb = h("input", { type: "checkbox", checked: obj[f.key] !== false, disabled: !!ctx.readOnly });
+    cb.addEventListener("change", () => {
+      obj[f.key] = cb.checked;
+      ctx.onChange();
+    });
+    return h(
+      "div",
+      { class: "ff ff-check" + (f.half ? " ff-half" : "") },
+      h("label", { class: "ff-check-label" }, cb, h("span", { text: f.label || "" })),
+      hint(f),
+    );
+  }
+
+  function moveBtns(arr, i, rerender, ctx) {
+    const mk = (txt, title, fn, disabled) =>
+      h("button", {
+        type: "button",
+        class: "ff-ibtn",
+        title,
+        "aria-label": title,
+        text: txt,
+        disabled: disabled || ctx.readOnly,
+        onclick: (e) => {
+          e.stopPropagation();
+          fn();
+          ctx.onChange();
+          rerender();
+        },
+      });
+    return [
+      mk("↑", "Вище", () => arr.splice(i - 1, 0, arr.splice(i, 1)[0]), i === 0),
+      mk("↓", "Нижче", () => arr.splice(i + 1, 0, arr.splice(i, 1)[0]), i === arr.length - 1),
+    ];
+  }
+
+  function listField(f, obj, ctx) {
+    if (!Array.isArray(obj[f.key])) obj[f.key] = [];
+    const box = h("div", { class: "ff-list" });
+    const render = () => {
+      const arr = obj[f.key];
+      box.replaceChildren(
+        ...arr.map((v, i) => {
+          const inp = h("input", {
+            class: "ff-input",
+            type: "text",
+            value: v == null ? "" : String(v),
+            placeholder: f.placeholder || "",
+            readOnly: !!ctx.readOnly,
+          });
+          inp.addEventListener("input", () => {
+            arr[i] = inp.value;
+            ctx.onChange();
+          });
+          return h(
+            "div",
+            { class: "ff-list-row" },
+            inp,
+            ...moveBtns(arr, i, render, ctx),
+            h("button", {
+              type: "button",
+              class: "ff-ibtn ff-del",
+              title: "Видалити",
+              "aria-label": "Видалити",
+              text: "×",
+              disabled: ctx.readOnly,
+              onclick: () => {
+                arr.splice(i, 1);
+                ctx.onChange();
+                render();
+              },
+            }),
+          );
+        }),
+        f.max && arr.length >= f.max
+          ? null
+          : h("button", {
+              type: "button",
+              class: "ff-add",
+              text: "+ " + (f.addLabel || "Додати"),
+              disabled: ctx.readOnly,
+              onclick: () => {
+                arr.push("");
+                ctx.onChange();
+                render();
+                const inputs = box.querySelectorAll("input");
+                if (inputs.length) inputs[inputs.length - 1].focus();
+              },
+            }),
+      );
+    };
+    render();
+    return wrap(f, box);
+  }
+
+  function repeaterField(f, obj, ctx, path) {
+    if (!Array.isArray(obj[f.key])) obj[f.key] = [];
+    const box = h("div", { class: "ff-rep" });
+    const render = () => {
+      const arr = obj[f.key];
+      const items = arr.map((item, i) => {
+        const summary = (f.summary ? f.summary(item, i) : "") || (f.itemLabel || "Елемент") + " " + (i + 1);
+        const isOpen = openItems.has(item);
+        const body = h("div", { class: "ff-rep-body" + (isOpen ? "" : " hidden") });
+        if (isOpen) body.appendChild(renderFields(f.fields, item, ctx, path.concat(f.key, i)));
+        const title = h("span", { class: "ff-rep-title", text: summary });
+        const head = h(
+          "div",
+          {
+            class: "ff-rep-head",
+            role: "button",
+            tabIndex: 0,
+            "aria-expanded": String(isOpen),
+            onclick: () => {
+              const open = !openItems.has(item);
+              if (open) openItems.add(item);
+              else openItems.delete(item);
+              render();
+            },
+            onkeydown: (e) => {
+              if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                e.currentTarget.click();
+              }
+            },
+          },
+          h("span", { class: "ff-rep-caret", text: isOpen ? "▾" : "▸" }),
+          f.thumb ? f.thumb(item) : null,
+          title,
+          ...moveBtns(arr, i, render, ctx),
+          f.noDuplicate
+            ? null
+            : h("button", {
+                type: "button",
+                class: "ff-ibtn",
+                title: "Дублювати",
+                "aria-label": "Дублювати",
+                text: "⧉",
+                disabled: ctx.readOnly || (f.max && arr.length >= f.max),
+                onclick: (e) => {
+                  e.stopPropagation();
+                  const copy = clone(item);
+                  if (f.onDuplicate) f.onDuplicate(copy);
+                  arr.splice(i + 1, 0, copy);
+                  openItems.add(copy);
+                  ctx.onChange();
+                  render();
+                },
+              }),
+          h("button", {
+            type: "button",
+            class: "ff-ibtn ff-del",
+            title: "Видалити",
+            "aria-label": "Видалити",
+            text: "×",
+            disabled: ctx.readOnly || (f.min && arr.length <= f.min),
+            onclick: (e) => {
+              e.stopPropagation();
+              if (!confirm("Видалити «" + summary + "»?")) return;
+              arr.splice(i, 1);
+              ctx.onChange();
+              render();
+            },
+          }),
+        );
+        // live title while typing in the item
+        body.addEventListener("input", () => {
+          title.textContent = (f.summary ? f.summary(item, i) : "") || (f.itemLabel || "Елемент") + " " + (i + 1);
+        });
+        return h("div", { class: "ff-rep-item" + (isOpen ? " open" : "") }, head, body);
+      });
+      box.replaceChildren(
+        ...items,
+        f.max && arr.length >= f.max
+          ? null
+          : h("button", {
+              type: "button",
+              class: "ff-add",
+              text: "+ " + (f.addLabel || "Додати"),
+              disabled: ctx.readOnly,
+              onclick: () => {
+                const item = f.newItem ? f.newItem() : {};
+                arr.push(item);
+                openItems.add(item);
+                ctx.onChange();
+                render();
+              },
+            }),
+      );
+    };
+    render();
+    return wrap(f, box);
+  }
+
+  function groupField(f, obj, ctx, path) {
+    if (!obj[f.key] || typeof obj[f.key] !== "object") obj[f.key] = {};
+    const inner = renderFields(f.fields, obj[f.key], ctx, path.concat(f.key));
+    if (!f.collapsible) {
+      return h("div", { class: "ff ff-wide ff-group" }, f.label ? h("div", { class: "ff-group-title", text: f.label }) : null, hint(f), inner);
+    }
+    const det = h("details", { class: "ff ff-wide ff-group ff-details", open: !f.collapsed });
+    det.appendChild(h("summary", { text: f.label || "" }));
+    const hn = hint(f);
+    if (hn) det.appendChild(hn);
+    det.appendChild(inner);
+    return det;
+  }
+
+  function imageField(f, obj, ctx, path) {
+    const def = ctx.defaultAt ? ctx.defaultAt(path.concat(f.key)) : undefined;
+    const shown = () => obj[f.key] || def || "";
+    const img = h("img", { class: "ff-img", alt: "" });
+    const empty = h("div", { class: "ff-img-empty", text: "Немає фото" });
+    const status = h("div", { class: "ff-hint" });
+    const url = h("input", {
+      class: "ff-input",
+      type: "text",
+      placeholder: "або вставте посилання на зображення",
+      value: obj[f.key] || "",
+      readOnly: !!ctx.readOnly,
+    });
+    const refresh = () => {
+      const src = shown();
+      img.classList.toggle("hidden", !src);
+      empty.classList.toggle("hidden", !!src);
+      if (src) img.src = src;
+      reset.classList.toggle("hidden", !(def && obj[f.key] && obj[f.key] !== def));
+    };
+    url.addEventListener("input", () => {
+      obj[f.key] = url.value.trim();
+      refresh();
+      ctx.onChange();
+    });
+    const file = h("input", { type: "file", accept: "image/*", class: "hidden" });
+    file.addEventListener("change", async () => {
+      const fl = file.files[0];
+      file.value = "";
+      if (!fl) return;
+      if (fl.size > 20 * 1024 * 1024) return alert("Файл завеликий (максимум 20 МБ)");
+      status.textContent = "⏳ Завантаження…";
+      try {
+        const u = await ctx.uploadImage(fl, f.maxSize || 1400);
+        obj[f.key] = u;
+        url.value = u;
+        status.textContent = "✓ Завантажено. Не забудьте зберегти чернетку.";
+        refresh();
+        ctx.onChange();
+      } catch (e) {
+        status.textContent = "";
+        alert(e.message || String(e));
+      }
+    });
+    const reset = h("button", {
+      type: "button",
+      class: "ff-btn-light hidden",
+      text: "Повернути стандартне",
+      disabled: ctx.readOnly,
+      onclick: () => {
+        obj[f.key] = def;
+        url.value = def || "";
+        refresh();
+        ctx.onChange();
+      },
+    });
+    const preview = h("div", { class: "ff-img-box", style: { aspectRatio: f.aspect || "4 / 3" } }, img, empty);
+    const box = h(
+      "div",
+      { class: "ff-image" },
+      preview,
+      h(
+        "div",
+        { class: "ff-image-side" },
+        h(
+          "div",
+          { class: "ff-image-btns" },
+          h("button", {
+            type: "button",
+            class: "ff-btn",
+            text: "Завантажити фото",
+            disabled: ctx.readOnly,
+            onclick: () => file.click(),
+          }),
+          reset,
+        ),
+        url,
+        status,
+        file,
+      ),
+    );
+    refresh();
+    return wrap(f, box);
+  }
+
+  function renderField(f, obj, ctx, path) {
+    if (f.when && !f.when(obj)) return null;
+    switch (f.type) {
+      case "info":
+        return h("div", { class: "ff ff-wide ff-info", text: f.text });
+      case "textarea":
+      case "title":
+        return textareaField(f, obj, ctx);
+      case "select":
+        return selectField(f, obj, ctx);
+      case "checkbox":
+        return checkboxField(f, obj, ctx);
+      case "list":
+        return listField(f, obj, ctx);
+      case "repeater":
+        return repeaterField(f, obj, ctx, path);
+      case "group":
+        return groupField(f, obj, ctx, path);
+      case "image":
+        return imageField(f, obj, ctx, path);
+      case "inline": {
+        // collapsible block of fields that live on the same object
+        const det = h("details", { class: "ff ff-wide ff-group ff-details", open: !!f.open });
+        det.appendChild(h("summary", { text: f.label || "" }));
+        const hn = hint(f);
+        if (hn) det.appendChild(hn);
+        det.appendChild(renderFields(f.fields, obj, ctx, path));
+        return det;
+      }
+      default:
+        return inputField(f, obj, ctx);
+    }
+  }
+
+  function renderFields(fields, obj, ctx, path) {
+    const box = h("div", { class: "ff-grid" });
+    fields.forEach((f) => {
+      const el = renderField(f, obj, ctx, path || []);
+      if (el) box.appendChild(el);
+    });
+    return box;
+  }
+
+  window.DCForms = { h, renderFields, openItems };
+})();

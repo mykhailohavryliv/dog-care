@@ -3654,6 +3654,8 @@
         appId: "1:527199586701:web:2afe10b198c127377b15c4",
       });
     </script>
+    <!-- Editable content defaults + loader shared with index.html / admin.html -->
+    <script src="assets/js/site-content.js"></script>
   </head>
   <body>
     <div class="dc-app">
@@ -5406,146 +5408,6 @@
           "🌟",
         ];
 
-        const DEFAULT_GROOMING = [
-          {
-            id: "hygiene",
-            label: "Гігієнічний догляд",
-            desc: "Купання, сушка та базовий догляд — для довгошерстних порід",
-            note: "Ціна залежить від стану шерсті та темпераменту тварини. Сильне розколтунювання оплачується окремо.",
-            includes: [
-              "Купання з профкосметикою",
-              "Сушка",
-              "Розчісування",
-              "Стрижка кігтів",
-              "Чищення вух",
-              "Протирання очей",
-              "Стрижка подушечок лап",
-            ],
-            rows: [
-              { name: "Йоркширський тер'єр", price: "800 ₴" },
-              { name: "Мальтезе", price: "800 ₴" },
-              { name: "Той-пудель", price: "800–850 ₴" },
-              { name: "Метис до 10 кг", price: "650–750 ₴" },
-              { name: "Метис 10–25 кг", price: "900–1050 ₴" },
-              { name: "Метис 25–45 кг", price: "1100–1200 ₴" },
-            ],
-          },
-          {
-            id: "full",
-            label: "Повний комплекс",
-            desc: "Гігієнічний догляд + модельна або породна стрижка",
-            note: "Повний комплекс включає всі процедури гігієнічного догляду + модельну або породну стрижку, стрижку хвостика та фінішне полірування.",
-            includes: [
-              "Повний гігієнічний догляд",
-              "Модельна / породна стрижка",
-              "Стрижка хвостика",
-              "Полірування шерсті",
-            ],
-            rows: [
-              { name: "Йоркширський тер'єр", price: "900–1000 ₴" },
-              { name: "Мальтезе", price: "950–1050 ₴" },
-              { name: "Мініатюрний пудель", price: "1000–1100 ₴" },
-              { name: "Кокер-спанієль", price: "1100–1250 ₴" },
-              { name: "Золотистий ретривер", price: "1300–1500 ₴" },
-              { name: "Великий пудель", price: "від 1500 ₴" },
-            ],
-          },
-          {
-            id: "hard",
-            label: "Жорсткошерстні та короткошерстні",
-            desc: "Купання, фурмінація, тримінг, полірування",
-            note: "Ціна залежить від ступеня линьки та стану шерсті. При перевищенні вагової категорії — +15–20% до ціни.",
-            includes: [
-              "Купання з профшампунем",
-              "Сушка та вичісування",
-              "Тримінг / Фурмінація",
-              "Стрижка кігтів",
-              "Чищення вух",
-            ],
-            rows: [
-              { name: "Мопс / Французький бульдог", price: "700–800 ₴" },
-              { name: "Такса", price: "700–750 ₴" },
-              { name: "Ягдтер'єр / Фокстер'єр", price: "900–1050 ₴" },
-              { name: "Нім. вівчарка (Експрес линька)", price: "900 ₴" },
-              { name: "Хаскі / Лабрадор", price: "1200–1400 ₴" },
-              { name: "Велика порода 35+ кг", price: "від 1600 ₴" },
-            ],
-          },
-          {
-            id: "cats",
-            label: "Кішки",
-            desc: "Сухе вичісування або повне купання",
-            note: "Рекомендуємо заздалегідь уточнити темперамент улюбленця. При агресії майстер може попросити власника бути присутнім.",
-            includes: [
-              "Розчісування",
-              "Вичісування підшерстку",
-              "Стрижка кігтів",
-              "+ Купання (повний пакет)",
-              "+ Сушка (повний пакет)",
-            ],
-            rows: [
-              { name: "Звичайний кіт — сухе вичісування", price: "700 ₴" },
-              { name: "Британець — сухе вичісування", price: "800 ₴" },
-              { name: "Звичайний кіт — повний пакет", price: "1000 ₴" },
-              { name: "Британець — повний пакет", price: "1100 ₴" },
-              { name: "Мейн-кун — повний пакет", price: "1400 ₴" },
-            ],
-          },
-          {
-            id: "extra",
-            icon: "➕",
-            label: "Додаткові послуги",
-            desc: "Послуги",
-            note: "",
-            groups: [
-              {
-                icon: "🛁",
-                title: "Купання",
-                note: "",
-                rows: [
-                  { name: "до 7 кг", price: "600 ₴" },
-                  { name: "від 7 кг", price: "від 700 ₴" },
-                  { name: "від 15–45 кг", price: "від 900 ₴" },
-                ],
-              },
-              {
-                icon: "✂️",
-                title: "Стрижка без купання",
-                note: "якщо песик попередньо чистий",
-                rows: [
-                  { name: "Йоркширський тер'єр", price: "700 ₴" },
-                  { name: "Бівер йорк. тер'єр", price: "750 ₴" },
-                  { name: "Пікінес", price: "700 ₴" },
-                  { name: "Болонка", price: "700 ₴" },
-                  { name: "Шит-цу", price: "750 ₴" },
-                  { name: "Кавалер-чарльз-кінг", price: "750 ₴" },
-                  { name: "Спаніель", price: "900 ₴" },
-                ],
-              },
-            ],
-            rows: [
-              { name: "Стрижка кігтів", price: "200 ₴" },
-              { name: "Чищення вух", price: "150 ₴" },
-              { name: "Розколтунювання", price: "від 250 ₴" },
-              { name: "Чищення зубів (гель)", price: "170 ₴" },
-              { name: "Стрижка мордочки", price: "+200 ₴" },
-            ],
-          },
-        ];
-
-        const DEFAULT_META = {
-          subtitle: "Місце де ваш улюбленець почуває себе комфортно",
-          stats: [
-            { num: "5+", label: "років досвіду" },
-            { num: "500+", label: "щасливих клієнтів" },
-            { num: "100%", label: "прозорість" },
-          ],
-          phone1: "+380 66 723 51 02",
-          phone2: "+380 98 901 39 88",
-          instagram: "dog_care_grooming_if",
-          address: "вул. Молодіжка, 40, Івано-Франківськ",
-        };
-
         function esc(s) {
           return String(s || "")
             .replace(/&/g, "&amp;")
@@ -5717,51 +5579,14 @@
           });
         }
 
-        async function loadSiteContent(key) {
-          try {
-            const snap = await firebase.firestore().collection("site_content").doc(key).get();
-            if (snap.exists) {
-              const d = snap.data();
-              if (d && typeof d.json === "string") return JSON.parse(d.json);
-            }
-          } catch (e) {}
-          return null;
-        }
-
         async function initGroomingPage() {
-          /* Читаємо з Firestore (спільне для всіх відвідувачів); фолбек — localStorage / дефолт */
-          let grm = DEFAULT_GROOMING;
-          let meta = Object.assign({}, DEFAULT_META);
-          const lsParse = (k) => {
-            try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; }
-          };
-          try {
-            const raw = (await loadSiteContent("grooming")) || lsParse("dc_grooming");
-            if (raw) {
-              grm = raw
-                .filter((c) => c.id !== "bathing" && c.id !== "haircut_only")
-                .map((c) => {
-                  /* older saved content still has the long subtitle */
-                  if (c.desc === "Послуги à la carte")
-                    c = Object.assign({}, c, { desc: "Послуги" });
-                  const def = DEFAULT_GROOMING.find((d) => d.id === c.id);
-                  if (def && def.groups && !c.groups)
-                    return Object.assign({}, c, { groups: def.groups });
-                  return c;
-                });
-            }
-          } catch (e) {}
-          try {
-            const rawMeta = (await loadSiteContent("grooming_meta")) || lsParse("dc_grooming_meta");
-            if (rawMeta)
-              meta = Object.assign({}, DEFAULT_META, rawMeta);
-          } catch (e) {}
+          /* Firestore (shared by all visitors) merged with the defaults in site-content.js;
+             falls back to the localStorage cache / defaults. With ?preview=1 an admin sees drafts. */
+          const { data } = await DCContent.load(["grooming", "grooming_meta"]).ready;
+          const grm = data.grooming;
+          const meta = data.grooming_meta;
 
           /* Hero subtitle */
-          const OLD_SUBTITLE =
-            "Спостерігайте за доглядом вашого улюбленця в режимі реального часу. Скляні стіни, відкритий простір, повна прозорість.";
-          if (meta.subtitle === OLD_SUBTITLE)
-            meta.subtitle = DEFAULT_META.subtitle;
           const subEl = document.getElementById("grm-sub");
           if (subEl) subEl.textContent = meta.subtitle;
 

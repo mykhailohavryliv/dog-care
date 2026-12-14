@@ -1,0 +1,932 @@
+/* Dog Care admin — content store, drafts, publishing and the content tabs.
+   Loaded by admin.html after site-content.js (DCContent) and admin-forms.js (DCForms).
+
+   Firestore layout (see firestore.rules and CLAUDE.md):
+     site_content/{key}          published doc { json, schema, updatedAt, publishedBy }
+     site_content_draft/{key}    draft        { json, schema, baseUpdatedAt, updatedAt, savedBy }
+     site_content_history/{id}   replaced published versions { key, json, schema, publishedAt,
+                                 publishedBy, replacedAt, replacedBy }
+   Editing never touches site_content directly: "Зберегти" writes a draft, "Опублікувати" moves the
+   draft into site_content in a transaction (old version → history). */
+(function () {
+  const { h, renderFields } = DCForms;
+  const KEYS = DCContent.KEYS;
+  const db = () => firebase.firestore();
+  const pubCol = () => db().collection("site_content");
+  const draftCol = () => db().collection("site_content_draft");
+  const histCol = () => db().collection("site_content_history");
+  const serverTs = () => firebase.firestore.FieldValue.serverTimestamp();
+  const ms = (ts) => (ts && typeof ts.toMillis === "function" ? ts.toMillis() : null);
+  const json = (v) => JSON.stringify(v);
+  const me = () => (firebase.auth().currentUser && firebase.auth().currentUser.email) || "";
+  const fmtTime = (m) =>
+    m ? new Date(m).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+
+  const Store = {
+    pub: {}, //    key → { value, schema, updatedAt(ms|null), publishedBy }
+    draft: {}, //  key → { value, schema, baseUpdatedAt(ms|null), updatedAt(ms|null), savedBy } | null
+    pubMerged: {}, // key → JSON of the published version merged with defaults
+    base: {}, //   key → JSON of the last saved state (draft or published) — dirty check
+    work: {}, //   key → object being edited
+    readOnly: false,
+    loaded: false,
+    pendingUploads: 0,
+  };
+
+  // ═══════════════════ LOAD ═══════════════════
+  function readSnap(snap) {
+    const d = snap.exists ? snap.data() : null;
+    if (!d || typeof d.json !== "string") return null;
+    return { value: JSON.parse(d.json), schema: d.schema, data: d };
+  }
+
+  async function loadKey(key) {
+    const [p, d] = await Promise.all([pubCol().doc(key).get(), draftCol().doc(key).get()]);
+    setKey(key, readSnap(p), readSnap(d));
+  }
+
+  function setKey(key, p, d) {
+    Store.pub[key] = p
+      ? { value: p.value, schema: p.schema, updatedAt: ms(p.data.updatedAt), publishedBy: p.data.publishedBy || "" }
+      : { value: null, schema: DCContent.SCHEMA, updatedAt: null, publishedBy: "" };
+    Store.draft[key] = d
+      ? {
+          value: d.value,
+          schema: d.schema,
+          baseUpdatedAt: ms(d.data.baseUpdatedAt),
+          updatedAt: ms(d.data.updatedAt),
+          savedBy: d.data.savedBy || "",
+        }
+      : null;
+    const pubMerged = DCContent.mergeDoc(key, Store.pub[key].value, Store.pub[key].schema);
+    Store.pubMerged[key] = json(pubMerged);
+    Store.work[key] = d ? DCContent.mergeDoc(key, d.value, d.schema) : pubMerged;
+    Store.base[key] = json(Store.work[key]);
+  }
+
+  async function load() {
+    // Published docs are public; drafts need an admin and the new rules.
+    let pubSnaps;
+    try {
+      pubSnaps = await Promise.all(KEYS.map((k) => pubCol().doc(k).get()));
+    } catch (e) {
+      KEYS.forEach((k) => setKey(k, null, null));
+      return setReadOnly("Не вдалося завантажити контент із сервера (" + e.message + "). Показано стандартні дані.");
+    }
+    let draftSnaps;
+    try {
+      draftSnaps = await Promise.all(KEYS.map((k) => draftCol().doc(k).get()));
+    } catch (e) {
+      KEYS.forEach((k, i) => setKey(k, readSnap(pubSnaps[i]), null));
+      return setReadOnly(
+        e.code === "permission-denied"
+          ? "Немає доступу до чернеток: опублікуйте оновлені правила з firestore.rules у Firebase Console (Firestore → Rules), потім оновіть сторінку."
+          : "Не вдалося завантажити чернетки (" + e.message + ").",
+      );
+    }
+    KEYS.forEach((k, i) => setKey(k, readSnap(pubSnaps[i]), readSnap(draftSnaps[i])));
+  }
+
+  function setReadOnly(msg) {
+    Store.readOnly = true;
+    const bar = document.getElementById("readonly-bar");
+    bar.querySelector(".ro-msg").textContent = msg + " Редагування вимкнено, щоб не затерти актуальні дані.";
+    bar.classList.remove("hidden");
+  }
+
+  // ═══════════════════ DIRTY STATE ═══════════════════
+  const dirtyKeys = () => KEYS.filter((k) => Store.loaded && json(Store.work[k]) !== Store.base[k]);
+  const draftKeys = () => KEYS.filter((k) => Store.draft[k]);
+
+  function onDocChange() {
+    refreshChrome();
+  }
+
+  window.addEventListener("beforeunload", (e) => {
+    if (dirtyKeys().length) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+
+  // ═══════════════════ SAVE DRAFT ═══════════════════
+  // One transaction per doc. If somebody else saved this draft since we loaded it, ask first.
+  async function saveDraft(key, force) {
+    const ref = draftCol().doc(key);
+    const known = Store.draft[key] ? Store.draft[key].updatedAt : null;
+    const value = Store.work[key];
+    const sameAsPublished = json(value) === Store.pubMerged[key];
+    let conflict = null;
+    await db().runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const cur = snap.exists ? snap.data() : null;
+      const curMs = cur ? ms(cur.updatedAt) : null;
+      if (!force && curMs !== known) {
+        conflict = { by: (cur && cur.savedBy) || "", at: curMs };
+        return;
+      }
+      if (sameAsPublished) {
+        // edits were undone — no draft needed
+        if (snap.exists) tx.delete(ref);
+        return;
+      }
+      const base = cur ? cur.baseUpdatedAt || null : Store.pub[key].updatedAt ? firebase.firestore.Timestamp.fromMillis(Store.pub[key].updatedAt) : null;
+      tx.set(ref, {
+        json: json(value),
+        schema: DCContent.SCHEMA,
+        baseUpdatedAt: base,
+        savedBy: me(),
+        updatedAt: serverTs(),
+      });
+    });
+    if (conflict) {
+      const who = conflict.at ? (conflict.by || "інший адмін") + ", " + fmtTime(conflict.at) : "інший адмін (чернетку видалено або опубліковано)";
+      if (
+        confirm(
+          "«" + DCContent.DOC_LABELS[key] + "»: чернетку щойно змінив " + who + ".\n\nOK — перезаписати своїми змінами.\nСкасувати — завантажити їхню версію (ваші незбережені зміни в цьому розділі буде втрачено).",
+        )
+      )
+        return saveDraft(key, true);
+      await loadKey(key);
+      return "reloaded";
+    }
+    const d = readSnap(await ref.get());
+    Store.draft[key] = d
+      ? {
+          value: d.value,
+          schema: d.schema,
+          baseUpdatedAt: ms(d.data.baseUpdatedAt),
+          updatedAt: ms(d.data.updatedAt),
+          savedBy: d.data.savedBy || "",
+        }
+      : null;
+    Store.base[key] = json(value);
+    return "saved";
+  }
+
+  async function saveAll() {
+    if (Store.readOnly) return alert("Редагування вимкнено: дані не завантажились. Оновіть сторінку.");
+    if (Store.pendingUploads) return alert("Зачекайте, фото ще завантажується.");
+    const keys = dirtyKeys();
+    if (!keys.length) return true;
+    setBusy(true);
+    let reloaded = false;
+    try {
+      for (const k of keys) {
+        const hook = DOC_HOOKS[k] && DOC_HOOKS[k].beforeSave;
+        if (hook) hook(Store.work[k]);
+        if ((await saveDraft(k)) === "reloaded") reloaded = true;
+      }
+      toast(reloaded ? "Частину розділів оновлено з сервера" : "✅ Чернетку збережено. Відвідувачі побачать зміни після публікації.");
+      return true;
+    } catch (e) {
+      console.error("saveDraft error", e);
+      alert("Не вдалося зберегти чернетку: " + e.message + (e.code === "permission-denied" ? "\n\nНемає прав на запис (перевірте правила Firestore)." : ""));
+      return false;
+    } finally {
+      setBusy(false);
+      renderTab(currentTab, true);
+      refreshChrome();
+    }
+  }
+
+  function discardChanges() {
+    const keys = dirtyKeys();
+    if (!keys.length) return;
+    if (!confirm("Скасувати незбережені зміни (" + keys.map((k) => DCContent.DOC_LABELS[k]).join(", ") + ")?")) return;
+    keys.forEach((k) => (Store.work[k] = JSON.parse(Store.base[k])));
+    renderTab(currentTab);
+    refreshChrome();
+  }
+
+  // ═══════════════════ PUBLISH ═══════════════════
+  async function publishKey(key, force) {
+    const pubRef = pubCol().doc(key);
+    const dRef = draftCol().doc(key);
+    let problem = null;
+    await db().runTransaction(async (tx) => {
+      const p = await tx.get(pubRef);
+      const d = await tx.get(dRef);
+      if (!d.exists) {
+        problem = "nodraft";
+        return;
+      }
+      const dd = d.data();
+      const pd = p.exists ? p.data() : null;
+      if (!force && ms(pd && pd.updatedAt) !== ms(dd.baseUpdatedAt)) {
+        problem = { by: (pd && pd.publishedBy) || "", at: ms(pd && pd.updatedAt) };
+        return;
+      }
+      if (pd)
+        tx.set(histCol().doc(), {
+          key,
+          json: pd.json,
+          schema: pd.schema == null ? null : pd.schema,
+          publishedAt: pd.updatedAt || null,
+          publishedBy: pd.publishedBy || "",
+          replacedAt: serverTs(),
+          replacedBy: me(),
+        });
+      tx.set(pubRef, { json: dd.json, schema: dd.schema, updatedAt: serverTs(), publishedBy: me() });
+      tx.delete(dRef);
+    });
+    if (problem === "nodraft") {
+      await loadKey(key);
+      return "nodraft";
+    }
+    if (problem) {
+      if (
+        confirm(
+          "«" + DCContent.DOC_LABELS[key] + "»: опубліковану версію змінив " + (problem.by || "інший адмін") + (problem.at ? ", " + fmtTime(problem.at) : "") +
+            " вже після того, як почали цю чернетку.\n\nOK — все одно опублікувати чернетку (їхні зміни буде замінено, стара версія збережеться в історії).\nСкасувати — не публікувати.",
+        )
+      )
+        return publishKey(key, true);
+      return "skipped";
+    }
+    await loadKey(key);
+    return "published";
+  }
+
+  async function discardDraft(key) {
+    if (!confirm("Видалити чернетку «" + DCContent.DOC_LABELS[key] + "»? Повернеться опублікована версія.")) return;
+    try {
+      await draftCol().doc(key).delete();
+      await loadKey(key);
+      toast("🗑 Чернетку видалено");
+    } catch (e) {
+      alert("Помилка: " + e.message);
+    }
+    renderTab(currentTab);
+    refreshChrome();
+    if (!document.getElementById("pub-modal").classList.contains("hidden")) openPublish();
+  }
+
+  // Short description of what a draft changes, for the publish dialog
+  function describeChanges(key) {
+    const before = JSON.parse(Store.pubMerged[key]);
+    const after = Store.work[key];
+    const kind = DCContent.DOCS[key].kind;
+    if (Array.isArray(before) && Array.isArray(after)) {
+      const idOf = (x) => (key === "trainers" ? x.name : x.id);
+      const name = DOC_HOOKS[key] && DOC_HOOKS[key].itemName ? DOC_HOOKS[key].itemName : (x) => x.title || x.label || x.name || x.id;
+      const bm = new Map(before.map((x) => [idOf(x), x]));
+      const am = new Map(after.map((x) => [idOf(x), x]));
+      const out = [];
+      after.forEach((x) => {
+        if (!bm.has(idOf(x))) out.push("додано: " + name(x));
+        else if (json(bm.get(idOf(x))) !== json(x)) out.push("змінено: " + name(x));
+      });
+      before.forEach((x) => {
+        if (!am.has(idOf(x))) out.push("видалено: " + name(x));
+      });
+      const order = (arr) => json(arr.map(idOf).filter((i) => bm.has(i) && am.has(i)));
+      if (!out.length || order(before) !== order(after)) {
+        if (order(before) !== order(after)) out.push("змінено порядок");
+      }
+      return out.length ? out : ["без змін"];
+    }
+    if (kind === "object" || kind === "meta") {
+      const labels = (DOC_HOOKS[key] && DOC_HOOKS[key].sectionLabels) || {};
+      const keys = new Set([...Object.keys(before || {}), ...Object.keys(after || {})]);
+      const out = [];
+      keys.forEach((k) => {
+        if (json(before[k]) !== json(after[k])) out.push(labels[k] || k);
+      });
+      return out.length ? ["змінено: " + out.join(", ")] : ["без змін"];
+    }
+    return ["змінено"];
+  }
+
+  async function openPublish() {
+    if (dirtyKeys().length) {
+      if (!confirm("Є незбережені зміни. Зберегти їх у чернетку перед публікацією?")) return;
+      if (!(await saveAll())) return;
+    }
+    const keys = draftKeys();
+    const modal = document.getElementById("pub-modal");
+    const list = modal.querySelector(".pub-list");
+    const btn = modal.querySelector(".pub-go");
+    if (!keys.length) {
+      list.replaceChildren(h("p", { class: "pub-empty", text: "Чернеток немає — усе опубліковано." }));
+      btn.disabled = true;
+    } else {
+      btn.disabled = Store.readOnly;
+      list.replaceChildren(
+        ...keys.map((k) => {
+          const d = Store.draft[k];
+          const page = DOC_HOOKS[k] && DOC_HOOKS[k].page;
+          return h(
+            "div",
+            { class: "pub-item" },
+            h(
+              "label",
+              { class: "pub-check" },
+              h("input", { type: "checkbox", checked: true, value: k }),
+              h("span", { class: "pub-title", text: DCContent.DOC_LABELS[k] }),
+            ),
+            h("div", { class: "pub-meta", text: "Чернетка: " + [d.savedBy, fmtTime(d.updatedAt)].filter(Boolean).join(", ") }),
+            h("ul", { class: "pub-changes" }, describeChanges(k).map((t) => h("li", { text: t }))),
+            h(
+              "div",
+              { class: "pub-actions" },
+              page ? h("a", { href: page + "?preview=1", target: "_blank", rel: "noopener", class: "ff-btn-light", text: "👁 Переглянути" }) : null,
+              h("button", { type: "button", class: "ff-btn-light ff-danger", text: "Видалити чернетку", disabled: Store.readOnly, onclick: () => discardDraft(k) }),
+            ),
+          );
+        }),
+      );
+    }
+    modal.classList.remove("hidden");
+  }
+
+  async function publishSelected() {
+    const modal = document.getElementById("pub-modal");
+    const keys = [...modal.querySelectorAll(".pub-check input:checked")].map((i) => i.value);
+    if (!keys.length) return;
+    setBusy(true);
+    const res = [];
+    try {
+      for (const k of keys) res.push([k, await publishKey(k)]);
+    } catch (e) {
+      console.error("publish error", e);
+      alert("Не вдалося опублікувати: " + e.message + (e.code === "permission-denied" ? "\n\nПеревірте правила Firestore." : ""));
+    } finally {
+      setBusy(false);
+    }
+    const done = res.filter((r) => r[1] === "published").map((r) => DCContent.DOC_LABELS[r[0]]);
+    if (done.length) toast("🚀 Опубліковано: " + done.join(", "));
+    modal.classList.add("hidden");
+    renderTab(currentTab);
+    refreshChrome();
+  }
+
+  // ═══════════════════ UPLOADS ═══════════════════
+  const CLOUDINARY_CLOUD_NAME = "dfmxtawwk";
+  const CLOUDINARY_PRESET = "dog_care_unsigned";
+
+  // Downscale + re-encode in the browser before upload
+  async function resizeToJpeg(file, max, quality) {
+    const objUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = objUrl;
+    await new Promise((r, j) => {
+      img.onload = r;
+      img.onerror = () => j(new Error("Не вдалось прочитати файл " + file.name));
+    });
+    let w = img.width,
+      hh = img.height;
+    if (w > hh) {
+      if (w > max) {
+        hh = Math.round((hh * max) / w);
+        w = max;
+      }
+    } else if (hh > max) {
+      w = Math.round((w * max) / hh);
+      hh = max;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = hh;
+    canvas.getContext("2d").drawImage(img, 0, 0, w, hh);
+    URL.revokeObjectURL(objUrl);
+    return new Promise((r) => canvas.toBlob(r, "image/jpeg", quality));
+  }
+
+  // → Cloudinary (unsigned upload preset); resolves to { secure_url, public_id, ... }
+  async function uploadToCloudinary(blob) {
+    const fd = new FormData();
+    fd.append("file", blob);
+    fd.append("upload_preset", CLOUDINARY_PRESET);
+    const resp = await fetch("https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME + "/image/upload", { method: "POST", body: fd });
+    const data = await resp.json();
+    if (!data.secure_url)
+      throw new Error("Помилка Cloudinary: " + ((data.error && data.error.message) || "перевір cloud name / назву пресета"));
+    return data;
+  }
+
+  async function uploadImage(file, max) {
+    Store.pendingUploads++;
+    refreshChrome();
+    try {
+      return (await uploadToCloudinary(await resizeToJpeg(file, max || 1400, 0.85))).secure_url;
+    } finally {
+      Store.pendingUploads--;
+      refreshChrome();
+    }
+  }
+
+  // ═══════════════════ DEFAULTS LOOKUP (for "Повернути стандартне") ═══════════════════
+  function defaultAt(doc, path, isRoot) {
+    let def = DCContent.defaults(doc);
+    let cur = Store.work[doc];
+    const p = isRoot ? path.slice(1) : path;
+    for (let i = 0; i < p.length; i++) {
+      const seg = p[i];
+      if (def == null) return undefined;
+      if (typeof seg === "number") {
+        const item = Array.isArray(cur) ? cur[seg] : undefined;
+        if (i === 0 && isRoot && DCContent.DOCS[doc].kind === "list")
+          def = Array.isArray(def) ? def.find((x) => item && (doc === "trainers" ? x.name === item.name : x.id === item.id)) : undefined;
+        else def = Array.isArray(def) ? def[seg] : undefined;
+        cur = item;
+      } else {
+        def = def[seg];
+        cur = cur ? cur[seg] : undefined;
+      }
+    }
+    return typeof def === "string" && def ? def : undefined;
+  }
+
+  // ═══════════════════ UI CHROME ═══════════════════
+  let currentTab = null;
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+
+  function setBusy(on) {
+    document.querySelectorAll(".cms-busy-btn").forEach((b) => (b.disabled = on));
+    document.body.classList.toggle("cms-busy", on);
+  }
+
+  function docStatus(key) {
+    if (dirtyKeys().includes(key)) return { cls: "dirty", text: "Є незбережені зміни" };
+    const d = Store.draft[key];
+    if (d) return { cls: "draft", text: "Чернетка · " + [d.savedBy, fmtTime(d.updatedAt)].filter(Boolean).join(", ") };
+    const p = Store.pub[key];
+    return { cls: "pub", text: p && p.updatedAt ? "Опубліковано · " + fmtTime(p.updatedAt) : "Стандартний вміст" };
+  }
+
+  function refreshChrome() {
+    const dirty = dirtyKeys();
+    const drafts = draftKeys();
+    const bar = document.getElementById("save-bar");
+    bar.classList.toggle("hidden", !dirty.length);
+    bar.querySelector(".sb-msg").textContent = Store.pendingUploads
+      ? "⏳ Завантажується фото…"
+      : "Незбережені зміни: " + dirty.map((k) => DCContent.DOC_LABELS[k]).join(", ");
+    const pub = document.getElementById("btn-publish");
+    pub.querySelector(".pub-count").textContent = drafts.length ? String(drafts.length) : "";
+    pub.classList.toggle("has-drafts", drafts.length > 0);
+    // tab markers
+    document.querySelectorAll(".adm-tab[data-tab]").forEach((b) => {
+      const tab = TABS.find((t) => t.id === b.dataset.tab);
+      if (!tab || !tab.sections) return;
+      const docs = tab.sections.map((s) => s.doc).filter(Boolean);
+      const mark = docs.some((d) => dirty.includes(d)) ? "dirty" : docs.some((d) => drafts.includes(d)) ? "draft" : "";
+      b.dataset.mark = mark;
+    });
+    document.querySelectorAll(".cms-chip[data-doc]").forEach((c) => {
+      const st = docStatus(c.dataset.doc);
+      c.className = "cms-chip " + st.cls;
+      c.textContent = st.text;
+    });
+  }
+
+  // ═══════════════════ TABS ═══════════════════
+  const openSections = new Set(JSON.parse(sessionStorage.getItem("dc_open_sections") || "[]"));
+  const rememberOpen = () => sessionStorage.setItem("dc_open_sections", json([...openSections]));
+
+  function renderSection(tab, sec, idx) {
+    const id = tab.id + ":" + (sec.id || idx);
+    const single = tab.sections.length === 1;
+    const isOpen = single || openSections.has(id);
+    const body = h("div", { class: "cms-sec-body" + (isOpen ? "" : " hidden") });
+    const fill = () => {
+      if (body.dataset.filled) return;
+      body.dataset.filled = "1";
+      if (sec.custom) return body.appendChild(sec.custom());
+      const isRoot = !!sec.root;
+      const obj = isRoot ? Store.work : Store.work[sec.doc];
+      const ctx = {
+        onChange: onDocChange,
+        uploadImage,
+        readOnly: Store.readOnly,
+        defaultAt: (path) => defaultAt(sec.doc, path, isRoot),
+      };
+      body.appendChild(renderFields(sec.fields, obj, ctx, []));
+    };
+    if (isOpen) fill();
+    const head = h(
+      "div",
+      {
+        class: "cms-sec-head" + (single ? " single" : ""),
+        role: single ? null : "button",
+        tabIndex: single ? null : 0,
+        "aria-expanded": String(isOpen),
+        onclick: (e) => {
+          if (single || e.target.closest("a,button")) return;
+          const open = body.classList.contains("hidden");
+          body.classList.toggle("hidden", !open);
+          head.setAttribute("aria-expanded", String(open));
+          head.querySelector(".cms-caret").textContent = open ? "▾" : "▸";
+          if (open) {
+            openSections.add(id);
+            fill();
+          } else openSections.delete(id);
+          rememberOpen();
+        },
+        onkeydown: (e) => {
+          if (!single && e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            e.currentTarget.click();
+          }
+        },
+      },
+      single ? null : h("span", { class: "cms-caret", text: isOpen ? "▾" : "▸" }),
+      h("div", { class: "cms-sec-text" }, h("div", { class: "cms-sec-title", text: sec.title }), sec.desc ? h("div", { class: "cms-sec-desc", text: sec.desc }) : null),
+      sec.doc ? h("span", { class: "cms-chip", "data-doc": sec.doc }) : null,
+      sec.preview ? h("a", { class: "cms-sec-link", href: sec.preview, target: "_blank", rel: "noopener", title: "Переглянути на сайті з чернетками", text: "👁" }) : null,
+    );
+    return h("section", { class: "cms-sec" + (single ? " single" : "") }, head, body);
+  }
+
+  function renderTab(id, keepScroll) {
+    const tab = TABS.find((t) => t.id === id);
+    if (!tab || !tab.sections) return;
+    const host = document.getElementById("cms-tab-body");
+    const scroll = document.querySelector(".adm-body").scrollTop;
+    host.replaceChildren(
+      h(
+        "div",
+        { class: "sec-header" },
+        h("div", null, h("h2", { text: tab.title }), tab.desc ? h("p", { text: tab.desc }) : null),
+        tab.page ? h("a", { class: "btn-add", href: tab.page + "?preview=1", target: "_blank", rel: "noopener", text: "👁 Переглянути сторінку" }) : null,
+      ),
+      ...tab.sections.map((s, i) => renderSection(tab, s, i)),
+    );
+    if (keepScroll) document.querySelector(".adm-body").scrollTop = scroll;
+    refreshChrome();
+  }
+
+  function showTab(id) {
+    currentTab = id;
+    sessionStorage.setItem("dc_tab", id);
+    document.querySelectorAll(".adm-tab[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === id));
+    const tab = TABS.find((t) => t.id === id);
+    document.getElementById("cms-tab-body").classList.toggle("hidden", !tab.sections);
+    document.getElementById("tab-admins").classList.toggle("hidden", id !== "admins");
+    if (tab.sections) renderTab(id);
+    if (id === "admins") window.renderAdmins();
+  }
+
+  function buildNav() {
+    const nav = document.getElementById("adm-tabs");
+    nav.replaceChildren(
+      ...TABS.map((t) =>
+        h("button", { type: "button", class: "adm-tab", "data-tab": t.id, text: t.label, onclick: () => showTab(t.id) }),
+      ),
+    );
+  }
+
+  async function start() {
+    buildNav();
+    document.getElementById("cms-tab-body").replaceChildren(h("p", { class: "cms-loading", text: "Завантаження…" }));
+    await load();
+    Store.loaded = true;
+    const saved = sessionStorage.getItem("dc_tab");
+    showTab(TABS.some((t) => t.id === saved) ? saved : TABS[0].id);
+  }
+
+  // ═══════════════════ FIELD SETS ═══════════════════
+  const uid = (p) => p + "_" + Date.now().toString(36);
+  const thumb = (src) => (item) =>
+    item[src] ? h("img", { class: "ff-thumb", src: item[src], alt: "" }) : h("span", { class: "ff-thumb ff-thumb-empty" });
+
+  const PRICE_ROW = [
+    { key: "service", label: "Послуга", half: true },
+    { key: "price", label: "Ціна", placeholder: "500 ₴", half: true },
+    { key: "duration", label: "Тривалість / деталі", half: true },
+    { key: "note", label: "Примітка під ціною", half: true },
+  ];
+
+  const SERVICE_FIELDS = [
+    { key: "tab", label: "Назва вкладки", half: true },
+    { key: "icon", label: "Іконка (емодзі)", half: true, placeholder: "🐾" },
+    { key: "title", label: "Заголовок" },
+    { key: "desc", type: "textarea", label: "Опис" },
+    { key: "features", type: "list", label: "Пункти списку", addLabel: "Додати пункт" },
+    { key: "price", type: "number", label: "Ціна «від»", half: true },
+    { key: "unit", label: "Одиниця", half: true, placeholder: "₴ / година" },
+    { key: "src", type: "image", label: "Фото", aspect: "4 / 3" },
+  ];
+
+  const TRAINER_FIELDS = [
+    { key: "name", label: "Ім'я", half: true },
+    { key: "role", label: "Роль", half: true },
+    { key: "desc", type: "textarea", label: "Короткий опис на картці" },
+    { key: "src", type: "image", label: "Фото", aspect: "3 / 4", maxSize: 1000 },
+  ];
+  // Shown in a collapsed block: the fields live on the trainer itself, the site doesn't show them
+  const TRAINER_HIDDEN = [
+    { key: "badge", label: "Бейдж", half: true },
+    { key: "spec", label: "Спеціалізація", half: true },
+    { key: "bio", type: "textarea", label: "Біографія", rows: 4 },
+    { key: "education", type: "list", label: "Освіта і досвід" },
+    { key: "skills", type: "list", label: "Навички" },
+    { key: "favorite", label: "Улюблена порода", half: true },
+    { key: "quote", label: "Цитата", half: true },
+    { key: "languages", type: "list", label: "Мови" },
+    {
+      key: "stats",
+      type: "group",
+      label: "Статистика",
+      fields: [
+        { key: "years", type: "number", label: "Років досвіду", half: true },
+        { key: "dogs", type: "number", label: "Собак", half: true },
+        { key: "satisf", label: "Задоволених", half: true },
+      ],
+    },
+  ];
+
+  // A "group" without its own sub-object: renders fields on the parent object
+  function inlineGroup(label, hint, fields) {
+    return { type: "inline", label, hint, fields };
+  }
+
+  const PRICING_FIELDS = [
+    { key: "label", label: "Назва групи" },
+    { key: "desc", type: "textarea", label: "Опис" },
+    { key: "includes", type: "list", label: "Що входить", addLabel: "Додати пункт" },
+    {
+      key: "rows",
+      type: "repeater",
+      label: "Ціни",
+      itemLabel: "Рядок",
+      addLabel: "Додати рядок",
+      summary: (r) => [r.service, r.price].filter(Boolean).join(" — "),
+      newItem: () => ({ service: "", duration: "", price: "" }),
+      fields: PRICE_ROW,
+      when: (g) => !g.weightTabs,
+    },
+    {
+      key: "weightTabs",
+      type: "repeater",
+      label: "Вагові категорії",
+      itemLabel: "Категорія",
+      addLabel: "Додати категорію",
+      summary: (w) => w.label,
+      newItem: () => ({ label: "", rows: [] }),
+      when: (g) => !!g.weightTabs,
+      fields: [
+        { key: "label", label: "Назва категорії", placeholder: "до 10 кг" },
+        {
+          key: "rows",
+          type: "repeater",
+          label: "Ціни",
+          itemLabel: "Рядок",
+          addLabel: "Додати рядок",
+          summary: (r) => [r.service, r.price].filter(Boolean).join(" — "),
+          newItem: () => ({ service: "", price: "" }),
+          fields: [
+            { key: "service", label: "Послуга", half: true },
+            { key: "price", label: "Ціна", half: true },
+          ],
+        },
+      ],
+    },
+    { key: "footnote", type: "textarea", label: "Примітка внизу картки", rows: 2 },
+  ];
+
+  const GRM_ROW = [
+    { key: "name", label: "Порода / послуга", half: true },
+    { key: "price", label: "Ціна", half: true, placeholder: "800 ₴" },
+  ];
+  const GROOMING_FIELDS = [
+    { key: "label", label: "Назва категорії" },
+    { key: "desc", type: "textarea", label: "Опис", rows: 2 },
+    { key: "includes", type: "list", label: "Що входить", addLabel: "Додати пункт" },
+    {
+      key: "groups",
+      type: "repeater",
+      label: "Підгрупи цін (з заголовком)",
+      itemLabel: "Підгрупа",
+      addLabel: "Додати підгрупу",
+      summary: (g) => g.title,
+      newItem: () => ({ title: "", note: "", rows: [] }),
+      fields: [
+        { key: "title", label: "Заголовок", half: true },
+        { key: "note", label: "Примітка", half: true },
+        {
+          key: "rows",
+          type: "repeater",
+          label: "Ціни",
+          itemLabel: "Рядок",
+          addLabel: "Додати рядок",
+          summary: (r) => [r.name, r.price].filter(Boolean).join(" — "),
+          newItem: () => ({ name: "", price: "" }),
+          fields: GRM_ROW,
+        },
+      ],
+    },
+    {
+      key: "rows",
+      type: "repeater",
+      label: "Ціни",
+      hint: "Якщо є підгрупи, ці рядки показуються окремим блоком «Окремі послуги».",
+      itemLabel: "Рядок",
+      addLabel: "Додати рядок",
+      summary: (r) => [r.name, r.price].filter(Boolean).join(" — "),
+      newItem: () => ({ name: "", price: "" }),
+      fields: GRM_ROW,
+    },
+    { key: "note", type: "textarea", label: "Примітка внизу картки", rows: 2 },
+  ];
+
+  // ═══════════════════ TABS CONFIG ═══════════════════
+  const TABS = [
+    {
+      id: "services",
+      label: "🦴 Послуги",
+      title: "Послуги",
+      desc: "Вкладки секції «Що ми робимо» на головній",
+      page: "index.html",
+      sections: [
+        {
+          title: "Послуги",
+          doc: "services",
+          root: true,
+          preview: "index.html?preview=1#services",
+          fields: [
+            {
+              key: "services",
+              type: "repeater",
+              itemLabel: "Послуга",
+              addLabel: "Додати послугу",
+              summary: (s) => [s.icon, s.tab || s.title].filter(Boolean).join(" "),
+              newItem: () => ({ id: uid("svc"), icon: "🐾", tab: "", title: "", desc: "", features: [], price: "", unit: "₴", photo: "", src: "" }),
+              onDuplicate: (c) => (c.id = uid("svc")),
+              fields: SERVICE_FIELDS,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "team",
+      label: "👥 Команда",
+      title: "Команда",
+      desc: "Картки секції «Команда» на головній, у порядку відображення",
+      page: "index.html",
+      sections: [
+        {
+          title: "Команда",
+          doc: "trainers",
+          root: true,
+          preview: "index.html?preview=1#team",
+          fields: [
+            {
+              key: "trainers",
+              type: "repeater",
+              itemLabel: "Людина",
+              addLabel: "Додати члена команди",
+              summary: (t) => [t.name, t.role].filter(Boolean).join(" — "),
+              thumb: thumb("src"),
+              newItem: () => ({ name: "", role: "", desc: "", src: "", photo: "" }),
+              onDuplicate: (c) => (c.name = c.name + " (копія)"),
+              fields: TRAINER_FIELDS.concat([
+                inlineGroup(
+                  "Не відображається на сайті",
+                  "Ці поля показував попап тренера, який прибрали під час редизайну команди. Дані збережено, але на сайті їх зараз не видно.",
+                  TRAINER_HIDDEN,
+                ),
+              ]),
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "pricing",
+      label: "💰 Ціни",
+      title: "Ціни",
+      desc: "Картки секції «Прайс» на головній",
+      page: "index.html",
+      sections: [
+        {
+          title: "Групи цін",
+          doc: "pricing",
+          root: true,
+          preview: "index.html?preview=1#pricing",
+          fields: [
+            {
+              key: "pricing",
+              type: "repeater",
+              itemLabel: "Група",
+              addLabel: "Додати групу",
+              summary: (g) => g.label,
+              newItem: () => ({ id: uid("grp"), label: "", desc: "", includes: [], rows: [] }),
+              onDuplicate: (c) => (c.id = uid("grp")),
+              fields: PRICING_FIELDS,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "grooming",
+      label: "✂️ Грумінг",
+      title: "Сторінка грумінгу",
+      desc: "grooming.html",
+      page: "grooming.html",
+      sections: [
+        {
+          id: "hero",
+          title: "Hero: підзаголовок і статистика",
+          doc: "grooming_meta",
+          preview: "grooming.html?preview=1",
+          fields: [
+            { key: "subtitle", type: "textarea", label: "Підзаголовок", rows: 2 },
+            {
+              key: "stats",
+              type: "repeater",
+              label: "Статистика",
+              max: 3,
+              itemLabel: "Показник",
+              summary: (s) => [s.num, s.label].filter(Boolean).join(" "),
+              newItem: () => ({ num: "", label: "" }),
+              fields: [
+                { key: "num", label: "Число", half: true, placeholder: "500+" },
+                { key: "label", label: "Підпис", half: true },
+              ],
+            },
+          ],
+        },
+        {
+          id: "gallery",
+          title: "Галерея фото",
+          desc: "Фото з'являються на сторінці одразу після додавання (без чернетки)",
+          custom: () => window.renderGallerySection(),
+        },
+        {
+          id: "prices",
+          title: "Прайс: категорії",
+          doc: "grooming",
+          root: true,
+          preview: "grooming.html?preview=1#послуги",
+          fields: [
+            {
+              key: "grooming",
+              type: "repeater",
+              itemLabel: "Категорія",
+              addLabel: "Додати категорію",
+              summary: (c) => c.label,
+              newItem: () => ({ id: uid("grm"), label: "", desc: "", note: "", includes: [], rows: [] }),
+              onDuplicate: (c) => (c.id = uid("grm")),
+              fields: GROOMING_FIELDS,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "socials",
+      label: "🔗 Соцмережі",
+      title: "Соцмережі",
+      desc: "Іконки соцмереж у футері головної",
+      page: "index.html",
+      sections: [
+        {
+          title: "Посилання",
+          doc: "socials",
+          preview: "index.html?preview=1#contact",
+          fields: [
+            { key: "instagram", type: "url", label: "Instagram", placeholder: "https://instagram.com/…" },
+            { key: "youtube", type: "url", label: "YouTube", placeholder: "https://youtube.com/@…" },
+            { key: "tiktok", type: "url", label: "TikTok", placeholder: "https://tiktok.com/@…" },
+            { key: "telegram", type: "url", label: "Telegram", placeholder: "https://t.me/… або @username" },
+            { key: "viber", type: "phone", label: "Viber (номер)", placeholder: "+380989013988", hint: "Формат: +380XXXXXXXXX" },
+          ],
+        },
+      ],
+    },
+    { id: "admins", label: "🔐 Адміни" },
+  ];
+
+  // Per-doc behaviour: normalisation before saving, names for the publish dialog, preview page
+  const DOC_HOOKS = {
+    services: { page: "index.html", itemName: (s) => s.tab || s.title || "послуга" },
+    trainers: { page: "index.html", itemName: (t) => t.name || "без імені" },
+    pricing: { page: "index.html", itemName: (g) => g.label || "група" },
+    grooming: { page: "grooming.html", itemName: (c) => c.label || "категорія" },
+    grooming_meta: { page: "grooming.html", sectionLabels: { subtitle: "підзаголовок", stats: "статистика" } },
+    socials: {
+      page: "index.html",
+      beforeSave: (s) => {
+        if (s.viber) s.viber = s.viber.replace(/\s/g, "");
+        const tg = (s.telegram || "").trim();
+        if (tg && !/^https?:/i.test(tg)) s.telegram = "https://t.me/" + tg.replace(/^@/, "");
+      },
+    },
+    contacts: { page: "index.html" },
+    home: { page: "index.html" },
+    grooming_page: { page: "grooming.html" },
+  };
+
+  window.DCAdmin = { start, Store, saveAll, discardChanges, openPublish, publishSelected, toast, uploadToCloudinary, resizeToJpeg, refreshChrome };
+})();

@@ -4530,6 +4530,19 @@
       // Same-origin: this page and /api are one Vercel deployment.
       const TELEGRAM_PROXY_URL = "/api/send-telegram";
 
+      // Editable content: admin.html → Firestore site_content, merged with the defaults in
+      // assets/js/site-content.js. Rendered from the localStorage cache first, then re-rendered
+      // once Firestore answers (with ?preview=1 a signed-in admin sees drafts instead).
+      const CONTENT_LOAD = DCContent.load(["services", "trainers", "pricing", "socials", "contacts", "home"]);
+      const SITE = CONTENT_LOAD.data;
+
+      // Admin-edited titles: *word* → <em>, new line → <br />
+      function Rich({ text, emClass }) {
+        return DCContent.richTokens(text).map((t, i) =>
+          t.br ? <br key={i} /> : t.em ? <em key={i} className={emClass}>{t.em}</em> : <React.Fragment key={i}>{t.text}</React.Fragment>,
+        );
+      }
+
       // html and body both set overflow-x: clip, so overflow:hidden on body
       // alone doesn't stop the page from scrolling — lock both.
       function lockScroll(on) {
@@ -5192,9 +5205,8 @@
       Object.assign(window, { Nav, Hero, BookingWidget });
       // Dog Care — middle sections
 
-      const SERVICES = DCContent.defaults("services");
-
       function Services() {
+        const SERVICES = SITE.services;
         const [active, setActive] = useState(0);
         const s = SERVICES[active] || SERVICES[0];
         return (
@@ -5367,8 +5379,8 @@
         );
       }
 
-      const TRAINERS = DCContent.defaults("trainers");
       function Team() {
+        const TRAINERS = SITE.trainers;
         return (
           <section className="dc-section dc-section-yellow dc-team-section" id="team">
             <div className="dc-wrap">
@@ -5401,8 +5413,6 @@
         Services,
         Process,
         Team,
-        SERVICES,
-        TRAINERS,
       });
       // Dog Care — bottom sections
 
@@ -5447,7 +5457,6 @@
         },
       ];
 
-      const PRICING_GROUPS = DCContent.defaults("pricing");
 
       function PriceIcon({ id, size = 22 }) {
         if (id === "consult")
@@ -5613,7 +5622,7 @@
                   </p>
                 </div>
                 <div className="pkg-stage">
-                  {PRICING_GROUPS.map((g) => (
+                  {SITE.pricing.map((g) => (
                     <PriceCard key={g.id} group={g} />
                   ))}
                 </div>
@@ -6142,34 +6151,7 @@
       ];
 
       function Footer() {
-        const [socials, setSocials] = React.useState({});
-        React.useEffect(() => {
-          // local cache first (instant), then Firestore (shared, authoritative)
-          try {
-            const s = localStorage.getItem("dc_socials");
-            if (s) setSocials(JSON.parse(s));
-          } catch (e) {}
-          try {
-            if (window.firebase && firebase.firestore) {
-              firebase
-                .firestore()
-                .collection("site_content")
-                .doc("socials")
-                .get()
-                .then((snap) => {
-                  if (snap.exists) {
-                    const d = snap.data();
-                    if (d && typeof d.json === "string") {
-                      const val = JSON.parse(d.json);
-                      setSocials(val);
-                      try { localStorage.setItem("dc_socials", d.json); } catch (e) {}
-                    }
-                  }
-                })
-                .catch(() => {});
-            }
-          } catch (e) {}
-        }, []);
+        const socials = SITE.socials;
 
         const socialLinks = FOOTER_SOCIAL_DEFS.map((d) => {
           const val = socials[d.key];
@@ -6820,60 +6802,11 @@
         );
       }
 
-      // Editable content (admin.html → Firestore site_content): render right away from the
-      // localStorage cache, then re-render once Firestore (shared, authoritative) answers.
-      // Merge rules live in assets/js/site-content.js.
-      const CONTENT = [
-        { key: "services", ls: "dc_services", arr: SERVICES },
-        { key: "trainers", ls: "dc_trainers", arr: TRAINERS },
-        { key: "pricing", ls: "dc_pricing", arr: PRICING_GROUPS },
-      ];
-      function applyContent(c, saved, schema) {
-        const next = DCContent.merge(c.key, saved, schema);
-        if (JSON.stringify(next) === JSON.stringify(c.arr)) return false;
-        c.arr.splice(0, c.arr.length, ...next);
-        return true;
-      }
-      (function () {
-        let lsSchema = 0;
-        try { lsSchema = parseInt(localStorage.getItem("dc_content_schema")) || 0; } catch (e) {}
-        CONTENT.forEach((c) => {
-          try {
-            const raw = localStorage.getItem(c.ls);
-            if (raw) applyContent(c, JSON.parse(raw), lsSchema);
-          } catch (e) {}
-        });
-      })();
-
       const root = ReactDOM.createRoot(document.getElementById("root"));
       root.render(<App />);
-
-      if (window.firebase && firebase.firestore) {
-        const col = firebase.firestore().collection("site_content");
-        Promise.all(
-          CONTENT.map((c) =>
-            col
-              .doc(c.key)
-              .get()
-              .then((snap) => {
-                const d = snap.exists ? snap.data() : null;
-                const changed =
-                  d && typeof d.json === "string"
-                    ? applyContent(c, JSON.parse(d.json), d.schema)
-                    : false;
-                try { localStorage.setItem(c.ls, JSON.stringify(c.arr)); } catch (e) {}
-                return { ok: true, changed };
-              })
-              .catch(() => ({ ok: false, changed: false })),
-          ),
-        ).then((results) => {
-          // Cached arrays are already merged/migrated, so mark them current once all docs loaded.
-          if (results.every((r) => r.ok)) {
-            try { localStorage.setItem("dc_content_schema", String(DCContent.SCHEMA)); } catch (e) {}
-          }
-          if (results.some((r) => r.changed)) root.render(<App />);
-        });
-      }
+      CONTENT_LOAD.ready.then(({ changed }) => {
+        if (changed.length) root.render(<App />);
+      });
     </script>
     <script>
       // Prevent pinch-zoom (iOS Safari ignores user-scalable=no since iOS 10)

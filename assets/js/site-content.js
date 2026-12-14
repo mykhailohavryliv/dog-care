@@ -412,5 +412,16 @@
     return out;
   }
 
-  window.DCContent = { SCHEMA, defaults, merge };
+  // Links typed in admin.html end up in href attributes: allow web, mail, phone and messenger
+  // links plus relative paths/anchors, never `javascript:` or other schemes.
+  function safeUrl(u) {
+    // browsers ignore tabs/newlines inside a scheme ("java\nscript:"), so check without them
+    u = String(u == null ? "" : u).replace(/[\u0000-\u001F\u007F]/g, "").trim();
+    if (!u) return "";
+    if (/^(https?:|mailto:|tel:|viber:|tg:)/i.test(u)) return u;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(u) || /^\/\//.test(u)) return "#";
+    return u; // relative path or #anchor
+  }
+
+  window.DCContent = { SCHEMA, defaults, merge, safeUrl };
 })();

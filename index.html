@@ -6176,7 +6176,7 @@
           return {
             key: d.key,
             fa: d.fa,
-            url: val ? d.href(val) : "#",
+            url: (val && DCContent.safeUrl(d.href(val))) || "#",
             active: !!val,
           };
         });

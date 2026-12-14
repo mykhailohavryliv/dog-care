@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dog Care · Адмін</title>
+    <meta name="robots" content="noindex, nofollow" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
@@ -816,6 +817,32 @@
         font-size: 40px;
         margin-bottom: 12px;
       }
+      .ro-bar {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 20px;
+        padding: 14px 18px;
+        border-radius: 12px;
+        background: #fff1f0;
+        border: 1.5px solid #f5b5ae;
+        color: #8a1f12;
+        font-size: 14px;
+      }
+      .ro-bar.hidden {
+        display: none;
+      }
+      .ro-bar button {
+        flex-shrink: 0;
+        border: none;
+        border-radius: 8px;
+        padding: 8px 14px;
+        background: #8a1f12;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
     </style>
   <!-- Firebase SDK (завантажується першим) -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -951,6 +978,10 @@
 
       <div class="adm-body">
         <div class="adm-content">
+          <div id="readonly-bar" class="ro-bar hidden" role="alert">
+            <span class="ro-msg"></span>
+            <button type="button" onclick="location.reload()">Оновити</button>
+          </div>
           <!-- ── SERVICES ── -->
           <div id="tab-services">
             <div class="sec-header">
@@ -1066,69 +1097,6 @@
                     id="sl-telegram"
                     placeholder="dogcare888 або https://t.me/dogcare888"
                   />
-                </div>
-                <div
-                  style="
-                    margin: 16px 0 8px;
-                    padding-top: 16px;
-                    border-top: 1px solid var(--border);
-                  "
-                >
-                  <div
-                    style="
-                      font-weight: 700;
-                      font-size: 13px;
-                      margin-bottom: 2px;
-                    "
-                  >
-                    Telegram-бот для заявок
-                  </div>
-                  <div
-                    style="
-                      font-size: 12px;
-                      color: var(--muted);
-                      margin-bottom: 12px;
-                    "
-                  >
-                    Заявки зі сторінки grooming.html надсилатимуться у вказаний
-                    чат
-                  </div>
-                </div>
-                <div class="fg">
-                  <label>Bot Token</label>
-                  <input id="sl-tg-bot-token" placeholder="123456:ABC-DEF..." />
-                  <div
-                    style="
-                      font-size: 12px;
-                      color: var(--muted);
-                      margin-top: 4px;
-                    "
-                  >
-                    Отримайте у
-                    <a
-                      href="https://t.me/BotFather"
-                      target="_blank"
-                      rel="noopener"
-                      style="color: var(--accent-deep)"
-                      >@BotFather</a
-                    >
-                  </div>
-                </div>
-                <div class="fg">
-                  <label>Chat ID</label>
-                  <input
-                    id="sl-tg-chat-id"
-                    placeholder="-100123456789 або @username"
-                  />
-                  <div
-                    style="
-                      font-size: 12px;
-                      color: var(--muted);
-                      margin-top: 4px;
-                    "
-                  >
-                    Ваш особистий ID або ID групи/каналу
-                  </div>
                 </div>
                 <div
                   style="
@@ -1860,9 +1828,14 @@
         tiktok: "",
         viber: "+380989013988",
         telegram: "https://t.me/dogcare888",
-        tgBotToken: "",
-        tgChatId: "",
       };
+      // Removed fields: the Telegram bot token must never live in a public doc (see api/send-telegram.js)
+      function stripSecrets(s) {
+        const out = Object.assign({}, s);
+        delete out.tgBotToken;
+        delete out.tgChatId;
+        return out;
+      }
 
       function migratePricing(p) {
         // Convert old flat hotel/hotel2/hotel3 format → single hotel with weightTabs
@@ -1965,7 +1938,6 @@
               } catch (e) {}
             }
           });
-          const cloudEmpty = SITE_KEYS.every((k) => d[k] === undefined);
           const lsSchema = parseInt(localStorage.getItem("dc_content_schema")) || 0;
           // Firestore doc if present, else localStorage cache; merged with the shared defaults
           const content = (k, lsKey, prep = (x) => x) => {
@@ -1973,44 +1945,72 @@
             return DCContent.merge(k, raw && prep(raw), d[k] !== undefined ? schema[k] : lsSchema);
           };
           // Docs written before the shared defaults existed get migrated once and saved back
-          const cloudOutdated = ["services", "trainers", "pricing"].some(
+          const outdated = ["services", "trainers", "pricing"].filter(
             (k) => d[k] !== undefined && !(schema[k] >= DCContent.SCHEMA),
           );
 
           DB.services = content("services", "dc_services");
           DB.trainers = content("trainers", "dc_trainers");
           DB.pricing = content("pricing", "dc_pricing", migratePricing);
-          DB.socials = d.socials || lsGet("dc_socials", JSON.parse(JSON.stringify(DEFAULT_SOCIALS)));
+          const rawSocials = d.socials || lsGet("dc_socials", JSON.parse(JSON.stringify(DEFAULT_SOCIALS)));
+          DB.socials = stripSecrets(rawSocials);
+          if (d.socials && ("tgBotToken" in d.socials || "tgChatId" in d.socials)) outdated.push("socials");
           const rawGrm = d.grooming || lsGet("dc_grooming", null);
           DB.grooming = rawGrm ? migrateGrooming(rawGrm) : JSON.parse(JSON.stringify(DEFAULT_GROOMING));
           DB.grooming_meta = d.grooming_meta || lsGet("dc_grooming_meta", JSON.parse(JSON.stringify(DEFAULT_GROOMING_META)));
 
           saveToLocalStorage();
-          // First run on the cloud: seed Firestore with current local/default data
-          if (cloudEmpty || cloudOutdated) { try { await saveDB(); } catch (e) {} }
+          for (const k of outdated) await saveDoc(k, { quiet: true });
         } catch (e) {
-          console.error("loadDB Firestore error, falling back to localStorage:", e);
+          // Never fall back to the local cache *and* allow saving: that would overwrite the
+          // cloud with stale data. Show what we have, but block writes until a reload.
+          console.error("loadDB Firestore error:", e);
           loadFromLocalStorage();
+          setReadOnly(e);
         }
       }
 
-      async function saveDB() {
-        saveToLocalStorage();
-        if (!USE_SERVER) return;
+      // Read-only after a failed load (see loadDB)
+      let readOnly = false;
+      function setReadOnly(err) {
+        readOnly = true;
+        const bar = document.getElementById("readonly-bar");
+        bar.querySelector(".ro-msg").textContent =
+          "Не вдалося завантажити дані з сервера" +
+          (err && err.message ? " (" + err.message + ")" : "") +
+          ". Показано локальну копію, збереження вимкнено, щоб не затерти актуальні дані.";
+        bar.classList.remove("hidden");
+      }
+
+      // Writes one site_content doc. Resolves true only after Firestore confirmed the write.
+      async function saveDoc(key, opts = {}) {
+        if (readOnly) {
+          alert("Збереження вимкнено: дані не завантажились із сервера. Оновіть сторінку.");
+          return false;
+        }
+        if (!SITE_KEYS.includes(key)) throw new Error("Unknown content key: " + key);
         try {
-          const now = firebase.firestore.FieldValue.serverTimestamp();
-          await Promise.all(
-            SITE_KEYS.map((k) =>
-              fsContent().doc(k).set({ json: JSON.stringify(DB[k]), schema: DCContent.SCHEMA, updatedAt: now }),
-            ),
-          );
+          saveToLocalStorage();
         } catch (e) {
-          console.error("saveDB Firestore error:", e);
-          alert(
-            "Не вдалось зберегти у хмару (Firestore): " +
-              e.message +
-              "\n\nПеревір правила безпеки Firestore (потрібен дозвіл на запис).",
-          );
+          return false;
+        }
+        if (!USE_SERVER) return true;
+        try {
+          await fsContent().doc(key).set({
+            json: JSON.stringify(DB[key]),
+            schema: DCContent.SCHEMA,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          });
+          return true;
+        } catch (e) {
+          console.error("saveDoc Firestore error:", key, e);
+          if (!opts.quiet)
+            alert(
+              "Не вдалось зберегти на сервер: " +
+                e.message +
+                (e.code === "permission-denied" ? "\n\nНемає прав на запис (перевірте, що ви адмін і правила Firestore опубліковані)." : ""),
+            );
+          return false;
         }
       }
 
@@ -2040,11 +2040,9 @@
         document.getElementById("sl-tiktok").value = s.tiktok || "";
         document.getElementById("sl-viber").value = s.viber || "";
         document.getElementById("sl-telegram").value = s.telegram || "";
-        document.getElementById("sl-tg-bot-token").value = s.tgBotToken || "";
-        document.getElementById("sl-tg-chat-id").value = s.tgChatId || "";
       }
 
-      function saveSocials() {
+      async function saveSocials() {
         const viber = document
           .getElementById("sl-viber")
           .value.trim()
@@ -2060,10 +2058,8 @@
             : tg
               ? "https://t.me/" + tg.replace(/^@/, "")
               : "",
-          tgBotToken: document.getElementById("sl-tg-bot-token").value.trim(),
-          tgChatId: document.getElementById("sl-tg-chat-id").value.trim(),
         };
-        saveDB();
+        if (!(await saveDoc("socials"))) return;
         const saved = document.getElementById("socials-saved");
         saved.classList.add("show");
         setTimeout(() => saved.classList.remove("show"), 2000);
@@ -2178,7 +2174,7 @@
         document.getElementById("s-title").focus();
       }
 
-      function saveService() {
+      async function saveService() {
         const s = {
           // keep fields the form doesn't edit (e.g. `photo` alt text)
           ...(editSvcIdx === -1 ? {} : DB.services[editSvcIdx]),
@@ -2202,16 +2198,16 @@
         }
         if (editSvcIdx === -1) DB.services.push(s);
         else DB.services[editSvcIdx] = s;
-        saveDB();
+        if (!(await saveDoc("services"))) return;
         renderServices();
         closeModal("svc-modal");
         toast(editSvcIdx === -1 ? "✅ Послугу додано" : "✅ Послугу збережено");
       }
 
-      function deleteService(idx) {
+      async function deleteService(idx) {
         if (!confirm(`Видалити послугу «${DB.services[idx].title}»?`)) return;
         DB.services.splice(idx, 1);
-        saveDB();
+        if (!(await saveDoc("services"))) return;
         renderServices();
         toast("🗑 Послугу видалено");
       }
@@ -2311,7 +2307,7 @@
         document.getElementById("t-name").focus();
       }
 
-      function saveTeamMember() {
+      async function saveTeamMember() {
         if (photoUploading) {
           alert("Зачекайте, фото ще завантажується");
           return;
@@ -2345,16 +2341,16 @@
         }
         if (editTeamIdx === -1) DB.trainers.push(t);
         else DB.trainers[editTeamIdx] = t;
-        saveDB();
+        if (!(await saveDoc("trainers"))) return;
         renderTeam();
         closeModal("team-modal");
         toast(editTeamIdx === -1 ? "✅ Члена команди додано" : "✅ Збережено");
       }
 
-      function deleteTeam(idx) {
+      async function deleteTeam(idx) {
         if (!confirm(`Видалити «${DB.trainers[idx].name}» з команди?`)) return;
         DB.trainers.splice(idx, 1);
-        saveDB();
+        if (!(await saveDoc("trainers"))) return;
         renderTeam();
         toast("🗑 Видалено з команди");
       }
@@ -2378,12 +2374,12 @@
           grid.innerHTML = snap.docs.map(doc => {
             const d = doc.data();
             return `<div style="position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#f0f0f0">
-              <img src="${d.url}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
-              <button onclick="deleteGrmPhoto('${doc.id}','${d.path}')" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);border:none;color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;line-height:1">×</button>
+              <img src="${escHtml(d.url || "")}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
+              <button data-id="${escHtml(doc.id)}" onclick="deleteGrmPhoto(this.dataset.id)" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);border:none;color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;line-height:1">×</button>
             </div>`;
           }).join("");
         } catch(e) {
-          grid.innerHTML = '<div style="grid-column:1/-1;color:red;font-size:13px">Помилка: ' + e.message + '</div>';
+          grid.innerHTML = '<div style="grid-column:1/-1;color:red;font-size:13px">Помилка: ' + escHtml(e.message) + '</div>';
         }
       }
 
@@ -2414,7 +2410,7 @@
         toast("✅ Додано " + uploaded + " фото");
       }
 
-      async function deleteGrmPhoto(id, path) {
+      async function deleteGrmPhoto(id) {
         if (!confirm("Видалити фото?")) return;
         // прибираємо лише запис у Firestore (з сайту фото зникає одразу);
         // сам файл лишається в Cloudinary — видалити його можна вручну в дашборді Cloudinary
@@ -2445,7 +2441,7 @@
         document.getElementById("gm-addr").value = m.address || "";
       }
 
-      function saveGrmMeta() {
+      async function saveGrmMeta() {
         DB.grooming_meta = {
           subtitle: document.getElementById("gm-subtitle").value.trim(),
           stats: [
@@ -2467,7 +2463,7 @@
           instagram: document.getElementById("gm-ig").value.trim(),
           address: document.getElementById("gm-addr").value.trim(),
         };
-        saveDB();
+        if (!(await saveDoc("grooming_meta"))) return;
         const saved = document.getElementById("grm-meta-saved");
         saved.classList.add("show");
         setTimeout(() => saved.classList.remove("show"), 2000);
@@ -2541,7 +2537,7 @@
         cont.querySelector(".grm-row:last-child .grm-name").focus();
       }
 
-      function saveGrmCategory(ci) {
+      async function saveGrmCategory(ci) {
         const cont = document.getElementById(`grm-rows-${ci}`);
         DB.grooming[ci].rows = [...cont.querySelectorAll(".grm-row")]
           .map((row) => ({
@@ -2549,13 +2545,7 @@
             price: row.querySelector(".grm-price").value.trim(),
           }))
           .filter((r) => r.name || r.price);
-        saveDB();
-        /* Перевіряємо що записалось у localStorage */
-        const check = JSON.parse(localStorage.getItem("dc_grooming"));
-        if (!check) {
-          alert("ПОМИЛКА: дані не збереглись у localStorage!");
-          return;
-        }
+        if (!(await saveDoc("grooming"))) return;
         const saved = document.getElementById(`grm-saved-${ci}`);
         saved.classList.add("show");
         setTimeout(() => saved.classList.remove("show"), 2000);
@@ -2579,7 +2569,7 @@
         document.getElementById("gc-label").focus();
       }
 
-      function saveGrmCat() {
+      async function saveGrmCat() {
         const label = document.getElementById("gc-label").value.trim();
         if (!label) {
           alert("Введіть назву категорії");
@@ -2598,7 +2588,7 @@
         };
         if (editGrmCatIdx === -1) DB.grooming.push(cat);
         else DB.grooming[editGrmCatIdx] = cat;
-        saveDB();
+        if (!(await saveDoc("grooming"))) return;
         renderGrooming();
         closeModal("grm-cat-modal");
         toast(
@@ -2608,10 +2598,10 @@
         );
       }
 
-      function deleteGrmCat(ci) {
+      async function deleteGrmCat(ci) {
         if (!confirm(`Видалити категорію «${DB.grooming[ci].label}»?`)) return;
         DB.grooming.splice(ci, 1);
-        saveDB();
+        if (!(await saveDoc("grooming"))) return;
         renderGrooming();
         toast("🗑 Категорію видалено");
       }
@@ -2684,7 +2674,7 @@
           .forEach((p, i) => p.classList.toggle("hidden", i !== wi));
       }
 
-      function savePricingGroup(gi, btn) {
+      async function savePricingGroup(gi, btn) {
         document
           .querySelectorAll(`.pr-input[data-gi="${gi}"]`)
           .forEach((inp) => {
@@ -2697,7 +2687,7 @@
               DB.pricing[gi].rows[ri].price = inp.value.trim();
             }
           });
-        saveDB();
+        if (!(await saveDoc("pricing"))) return;
         const saved = document.getElementById(`pg-saved-${gi}`);
         saved.classList.add("show");
         setTimeout(() => saved.classList.remove("show"), 2000);

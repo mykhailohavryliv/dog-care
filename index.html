@@ -11,7 +11,7 @@
     <meta property="og:description" content="Dog Care — школа тренувань для собак, зооготель і грумінг в Івано‑Франківську. Виховуємо щасливих хвостиків і спокійних господарів без криків і стресу." />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+      content="width=device-width, initial-scale=1"
     />
     <link
       rel="icon"
@@ -6746,27 +6746,6 @@
         if (changed.length) root.render(<App />);
         DCContent.applySeo(SITE.home.seo);
       });
-    </script>
-    <script>
-      // Prevent pinch-zoom (iOS Safari ignores user-scalable=no since iOS 10)
-      document.addEventListener(
-        "touchmove",
-        function (e) {
-          if (e.touches.length > 1) e.preventDefault();
-        },
-        { passive: false },
-      );
-      // Prevent double-tap zoom
-      var _lastTap = 0;
-      document.addEventListener(
-        "touchend",
-        function (e) {
-          var now = Date.now();
-          if (now - _lastTap < 300) e.preventDefault();
-          _lastTap = now;
-        },
-        { passive: false },
-      );
     </script>
   </body>
 </html>

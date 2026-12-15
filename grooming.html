@@ -11,7 +11,7 @@
     <meta property="og:description" content="Грумінг-салон Dog Care в Івано-Франківську: гігієнічний догляд, стрижки для собак усіх порід і котів. Перша прозора територія грумінгу — процес видно крізь скляні стіни." />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+      content="width=device-width, initial-scale=1"
     />
     <link
       rel="icon"
@@ -4199,37 +4199,24 @@
           </div>
 
           <!-- Lightbox -->
+          <!-- moved to <body> on load (the pinned scene would trap position:fixed); handlers in initGallery -->
           <div
             class="grm-lightbox"
             id="grm-lightbox"
-            onclick="this.classList.remove('open')"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Перегляд фото"
+            aria-hidden="true"
           >
-            <button
-              class="grm-lb-close"
-              onclick="
-                document.getElementById('grm-lightbox').classList.remove('open')
-              "
-            >
-              ✕
+            <button type="button" class="grm-lb-close" aria-label="Закрити">
+              <span aria-hidden="true">✕</span>
             </button>
-            <button
-              class="grm-lb-prev"
-              onclick="
-                event.stopPropagation();
-                grmLbNav(-1);
-              "
-            >
-              ‹
+            <button type="button" class="grm-lb-prev" aria-label="Попереднє фото">
+              <span aria-hidden="true">‹</span>
             </button>
             <img class="grm-lb-img" id="grm-lb-img" src="" alt="" />
-            <button
-              class="grm-lb-next"
-              onclick="
-                event.stopPropagation();
-                grmLbNav(1);
-              "
-            >
-              ›
+            <button type="button" class="grm-lb-next" aria-label="Наступне фото">
+              <span aria-hidden="true">›</span>
             </button>
           </div>
         </section>
@@ -5751,13 +5738,13 @@
             card.style.width = w + "px";
             card.style.height = h + "px";
             card.style.marginTop = -h / 2 + "px";
-            card.setAttribute("onclick", "grmLbOpen(" + i + ")");
+            card.dataset.index = i;
             card.setAttribute("role", "button");
             card.setAttribute("tabindex", "0");
 
             var img = document.createElement("img");
             img.src = photos[i];
-            img.alt = alts[i] || "Грумінг фото";
+            img.alt = alts[i] || "Фото грумінгу " + (i + 1) + " з " + count;
             img.loading = "lazy";
             card.appendChild(img);
             track.appendChild(card);
@@ -5896,26 +5883,82 @@
           gsap.set(track, { visibility: "visible" });
         }
 
-        /* Лайтбокс */
+        /* Лайтбокс (FUNC-2: handlers by delegation, not inline onclick into this closure) */
         var LB_PHOTOS = [];
+        var LB_ALTS = [];
         var LB_IDX = 0;
+        var lbOpener = null;
+        var lbEl = document.getElementById("grm-lightbox");
+        document.body.appendChild(lbEl);
+
+        function grmLbShow() {
+          var img = document.getElementById("grm-lb-img");
+          img.src = LB_PHOTOS[LB_IDX] || "";
+          img.alt = LB_ALTS[LB_IDX] || "";
+        }
         function grmLbOpen(i) {
-          LB_PHOTOS = STRIP_PHOTOS.length ? STRIP_PHOTOS : [];
+          LB_PHOTOS = STRIP_PHOTOS.slice();
+          LB_ALTS = Array.prototype.map.call(
+            document.querySelectorAll("#grm-photos-track .grm-photo-card img"),
+            function (im) { return im.alt; },
+          );
+          if (!LB_PHOTOS.length) return;
           LB_IDX = i;
-          document.getElementById("grm-lb-img").src = LB_PHOTOS[LB_IDX] || "";
-          document.getElementById("grm-lightbox").classList.add("open");
+          grmLbShow();
+          lbOpener = document.activeElement;
+          lbEl.classList.add("open");
+          lbEl.setAttribute("aria-hidden", "false");
+          lbEl.querySelector(".grm-lb-close").focus();
+        }
+        function grmLbClose() {
+          lbEl.classList.remove("open");
+          lbEl.setAttribute("aria-hidden", "true");
+          if (lbOpener && lbOpener.focus && document.contains(lbOpener)) lbOpener.focus();
+          lbOpener = null;
         }
         function grmLbNav(dir) {
           if (!LB_PHOTOS.length) return;
           LB_IDX = (LB_IDX + dir + LB_PHOTOS.length) % LB_PHOTOS.length;
-          document.getElementById("grm-lb-img").src = LB_PHOTOS[LB_IDX] || "";
+          grmLbShow();
         }
+
+        /* cards are rebuilt on resize, so listen on the track */
+        var lbTrack = document.getElementById("grm-photos-track");
+        lbTrack.addEventListener("click", function (e) {
+          var card = e.target.closest(".grm-photo-card");
+          if (card) grmLbOpen(+card.dataset.index);
+        });
+        lbTrack.addEventListener("keydown", function (e) {
+          var card = e.target.closest(".grm-photo-card");
+          if (!card || (e.key !== "Enter" && e.key !== " ")) return;
+          e.preventDefault();
+          grmLbOpen(+card.dataset.index);
+        });
+        lbEl.addEventListener("click", function (e) {
+          if (e.target.closest(".grm-lb-prev")) grmLbNav(-1);
+          else if (e.target.closest(".grm-lb-next")) grmLbNav(1);
+          else if (e.target.closest(".grm-lb-close") || e.target === lbEl) grmLbClose();
+        });
         document.addEventListener("keydown", function (e) {
-          var lb = document.getElementById("grm-lightbox");
-          if (!lb.classList.contains("open")) return;
-          if (e.key === "Escape") lb.classList.remove("open");
-          if (e.key === "ArrowLeft") grmLbNav(-1);
-          if (e.key === "ArrowRight") grmLbNav(1);
+          if (!lbEl.classList.contains("open")) return;
+          if (e.key === "Escape") grmLbClose();
+          else if (e.key === "ArrowLeft") grmLbNav(-1);
+          else if (e.key === "ArrowRight") grmLbNav(1);
+          else if (e.key === "Tab") {
+            /* keep focus on the three buttons */
+            var f = lbEl.querySelectorAll("button");
+            var a = f[0], z = f[f.length - 1];
+            if (!lbEl.contains(document.activeElement)) {
+              e.preventDefault();
+              a.focus();
+            } else if (e.shiftKey && document.activeElement === a) {
+              e.preventDefault();
+              z.focus();
+            } else if (!e.shiftKey && document.activeElement === z) {
+              e.preventDefault();
+              a.focus();
+            }
+          }
         });
 
         /* ── Booking modal ── */
@@ -6118,24 +6161,6 @@
     </script>
 
     <script>
-      document.addEventListener(
-        "touchmove",
-        function (e) {
-          if (e.touches.length > 1) e.preventDefault();
-        },
-        { passive: false },
-      );
-      var _lastTap = 0;
-      document.addEventListener(
-        "touchend",
-        function (e) {
-          var now = Date.now();
-          if (now - _lastTap < 300) e.preventDefault();
-          _lastTap = now;
-        },
-        { passive: false },
-      );
-
       /* ── Footer photo: top edge morphs concave→convex + subtle parallax ── */
       (function () {
         var path = document.getElementById("footArcPath");

@@ -68,11 +68,12 @@
       :root {
         --yellow: #ffd23f;
         --yellow-deep: #e6b800;
+        --gold-text: #a88700; /* gold for text/icons on white or cream: 3.2:1 (large text, graphics) */
         --yellow-soft: #fff8d0;
         --cream: #fffdf0;
         --ink: #1a1814;
         --ink-2: #4a453c;
-        --ink-3: #8a8378;
+        --ink-3: #756f66; /* was #8a8378: 3.7:1 on cream, now ≥4.6:1 (WCAG AA) */
         --line: rgba(26, 24, 20, 0.08);
         --line-2: rgba(26, 24, 20, 0.14);
         --white: #ffffff;
@@ -1038,7 +1039,7 @@
       /* Muted "em" accent inside h2 — lighter version on yellow */
       .dc-section-yellow > .dc-wrap > .dc-section-head .dc-h2 em,
       .dc-process > .dc-wrap > .dc-section-head .dc-h2 em {
-        color: rgba(26, 24, 20, 0.45);
+        color: rgba(26, 24, 20, 0.5);
       }
       /* Highlighted em (yellow badge with rotation) used in h1, form heading */
       .dc-h1 em,
@@ -1151,7 +1152,7 @@
       }
       /* All text in this section is dark on yellow — except the highlight em which inverts */
       .dc-about .dc-eyebrow-text {
-        color: rgba(26, 24, 20, 0.55);
+        color: rgba(26, 24, 20, 0.66);
       }
       .dc-about .dc-h2 {
         color: var(--ink);
@@ -1160,7 +1161,7 @@
       .dc-about .dc-h2 em.dc-about-highlight {
         font-style: normal;
         background: none;
-        color: #a8863a; /* muted gold — reads on the yellow bg, no pill */
+        color: #8d7230; /* muted gold on the yellow bg, no pill; 3:1 for large text */
         padding: 0;
         border-radius: 0;
         display: inline;
@@ -1200,7 +1201,7 @@
       }
       .dc-about-bullet-sub {
         font-size: 13px;
-        color: rgba(26, 24, 20, 0.6);
+        color: rgba(26, 24, 20, 0.66);
       }
 
       /* Right column — just reserves grid width; the dog is anchored to the
@@ -2006,7 +2007,7 @@
         margin-top: 2px;
       }
       .dc-testi-stars {
-        color: var(--yellow-deep);
+        color: var(--gold-text);
         letter-spacing: 2px;
         font-size: 14px;
         margin-bottom: 14px;
@@ -2740,7 +2741,7 @@
       }
       /* Text colors on yellow kinolog section */
       #kinolog .dc-eyebrow-text {
-        color: rgba(26, 24, 20, 0.55);
+        color: rgba(26, 24, 20, 0.66);
       }
       #kinolog .dc-h2 {
         color: var(--ink);
@@ -2764,7 +2765,7 @@
       }
       #kinolog .dc-service-price-from,
       #kinolog .dc-service-price-unit {
-        color: rgba(26, 24, 20, 0.55);
+        color: rgba(26, 24, 20, 0.66);
       }
       #kinolog .dc-service-price-num {
         color: var(--ink);
@@ -3153,7 +3154,7 @@
       }
       .pkg-title em {
         font-style: normal;
-        color: var(--yellow-deep);
+        color: var(--gold-text);
       }
       .pkg-desc {
         font-size: 16px;

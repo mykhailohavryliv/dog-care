@@ -31,11 +31,12 @@
       :root {
         --accent: #ffd23f;
         --accent-deep: #e6b800;
+        --gold-text: #a88700; /* gold for text on white or cream: 3.2:1 (large text) */
         --accent-soft: #fff8d0;
         --cream: #fffdf0;
         --ink: #1a1814;
         --ink-2: #4a453c;
-        --ink-3: #8a8378;
+        --ink-3: #756f66; /* was #8a8378: 3.7:1 on cream, now ≥4.6:1 (WCAG AA) */
         --line: rgba(26, 24, 20, 0.08);
         --line-2: rgba(26, 24, 20, 0.14);
         --white: #ffffff;
@@ -1037,7 +1038,7 @@
       }
       /* Header */
       .gp-head em.gp-em {
-        color: rgba(26, 24, 20, 0.38);
+        color: rgba(26, 24, 20, 0.5);
       }
       .gp-head {
         text-align: center;
@@ -1738,7 +1739,7 @@
       }
       .pkg-title em {
         font-style: normal;
-        color: var(--accent-deep);
+        color: var(--gold-text);
       }
       .pkg-desc {
         font-size: 16px;
@@ -2889,7 +2890,6 @@
         color: #fff;
       }
       .foot-admin {
-        opacity: 0.6;
         font-size: 11px;
         letter-spacing: 0.03em;
       }
@@ -4241,7 +4241,7 @@
             <div
               class="dc-eyebrow-text reveal"
               style="
-                color: rgba(26, 24, 20, 0.5);
+                color: rgba(26, 24, 20, 0.66);
                 justify-content: center;
                 display: flex;
               "

@@ -3,6 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <title>Dog Care</title>
+    <!-- Static SEO defaults (bots without JS, link previews): keep in sync with `seo` in assets/js/site-content.js -->
+    <meta name="description" content="Dog Care — школа тренувань для собак, зооготель і грумінг в Івано‑Франківську. Виховуємо щасливих хвостиків і спокійних господарів без криків і стресу." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="uk_UA" />
+    <meta property="og:title" content="Dog Care" />
+    <meta property="og:description" content="Dog Care — школа тренувань для собак, зооготель і грумінг в Івано‑Франківську. Виховуємо щасливих хвостиків і спокійних господарів без криків і стресу." />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
@@ -4530,8 +4536,42 @@
       // Same-origin: this page and /api are one Vercel deployment.
       const TELEGRAM_PROXY_URL = "/api/send-telegram";
 
+      // Editable content: admin.html → Firestore site_content, merged with the defaults in
+      // assets/js/site-content.js. Rendered from the localStorage cache first, then re-rendered
+      // once Firestore answers (with ?preview=1 a signed-in admin sees drafts instead).
+      const CONTENT_LOAD = DCContent.load(["services", "trainers", "pricing", "socials", "contacts", "home"]);
+      const SITE = CONTENT_LOAD.data;
+      DCContent.applySeo(SITE.home.seo);
+
+      // Admin-edited titles: *word* → <em>, **word** → <strong>, new line → <br />
+      function Rich({ text, emClass }) {
+        return DCContent.richTokens(text).map((t, i) =>
+          t.br ? <br key={i} /> : t.em ? <em key={i} className={emClass}>{t.em}</em> : t.strong ? <strong key={i}>{t.strong}</strong> : <React.Fragment key={i}>{t.text}</React.Fragment>,
+        );
+      }
+
       // html and body both set overflow-x: clip, so overflow:hidden on body
       // alone doesn't stop the page from scrolling — lock both.
+      // "{name}" / "{phone}" placeholders in admin-edited texts → React nodes;
+      // wrap(key, value) lets a caller style a substituted value.
+      function Tpl({ text, vars, wrap }) {
+        return String(text || "")
+          .split(/(\{(?:name|phone)\})/)
+          .map((part, i) => {
+            const m = part.match(/^\{(name|phone)\}$/);
+            if (!m) return <React.Fragment key={i}>{part}</React.Fragment>;
+            const v = vars[m[1]];
+            return <React.Fragment key={i}>{wrap ? wrap(m[1], v) : v}</React.Fragment>;
+          });
+      }
+
+      // Avatar initials when the admin left them empty: "Ірина" → "ІР", "Ірина Коваль" → "ІК"
+      function autoInitials(name) {
+        const w = String(name || "").trim().split(/\s+/).filter(Boolean);
+        if (!w.length) return "";
+        return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
+      }
+
       function lockScroll(on) {
         const v = on ? "hidden" : "";
         document.documentElement.style.overflow = v;
@@ -4879,13 +4919,14 @@
             lockScroll(false);
           };
         }, [menuOpen]);
+        const N = SITE.home.nav;
         const links = [
-          { id: "services", label: "Послуги" },
-          { id: "grooming", label: "Грумінг", href: "grooming.html" },
-          { id: "team", label: "Команда" },
-          { id: "pricing", label: "Ціни" },
-          { id: "contact", label: "Контакти" },
-        ];
+          { id: "services", label: N.services },
+          { id: "grooming", label: N.grooming, href: "grooming.html" },
+          { id: "team", label: N.team },
+          { id: "pricing", label: N.pricing },
+          { id: "contact", label: N.contact },
+        ].filter((l) => l.label);
         const handleNav = (id) => {
           setMenuOpen(false);
           onNav(id);
@@ -4937,7 +4978,7 @@
                       onNav("contact");
                     }}
                   >
-                    Записатися <Arrow />
+                    {N.cta} <Arrow />
                   </a>
                   <button
                     className={"dc-burger" + (menuOpen ? " open" : "")}
@@ -5024,7 +5065,7 @@
                       handleNav("contact");
                     }}
                   >
-                    Записатися{" "}
+                    {N.cta}{" "}
                     <span className="dc-btn-arrow">
                       <Arrow />
                     </span>
@@ -5037,6 +5078,7 @@
       }
 
       function Hero({ onBook }) {
+        const H = SITE.home.hero;
         return (
           <section className="dc-hero">
             <div className="dc-wrap">
@@ -5070,20 +5112,17 @@
                 <div className="dc-hero-content">
                   <div>
                     <h1 className="dc-h1">
-                      Виховуємо щасливих <em>хвостиків</em> і спокійних
-                      господарів
+                      <Rich text={H.title} />
                     </h1>
                     <p className="dc-hero-sub">
-                      Dog Care — це школа тренувань, зооготель, грумінг та
-                      зоомагазин. Допомагаємо виховати із вашого цуценяти чи
-                      собаки справжнього друга та захисника.
+                      {H.subtitle}
                     </p>
                     <div className="dc-hero-ctas">
                       <button
                         className="dc-btn dc-btn-primary"
                         onClick={onBook}
                       >
-                        Записати на заняття{" "}
+                        {H.ctaPrimary}{" "}
                         <span className="dc-btn-arrow">
                           <Arrow />
                         </span>
@@ -5101,22 +5140,16 @@
                             });
                         }}
                       >
-                        Наші послуги
+                        {H.ctaSecondary}
                       </a>
                     </div>
                     <div className="dc-hero-stats">
-                      <div>
-                        <div className="dc-stat-num">300+</div>
-                        <div className="dc-stat-label">вивчених собак</div>
-                      </div>
-                      <div>
-                        <div className="dc-stat-num">10 років</div>
-                        <div className="dc-stat-label">досвіду</div>
-                      </div>
-                      <div>
-                        <div className="dc-stat-num">24/7</div>
-                        <div className="dc-stat-label">підтримка</div>
-                      </div>
+                      {(H.stats || []).map((st, i) => (
+                        <div key={i}>
+                          <div className="dc-stat-num">{st.num}</div>
+                          <div className="dc-stat-label">{st.label}</div>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -5192,9 +5225,8 @@
       Object.assign(window, { Nav, Hero, BookingWidget });
       // Dog Care — middle sections
 
-      const SERVICES = DCContent.defaults("services");
-
       function Services() {
+        const SERVICES = SITE.services;
         const [active, setActive] = useState(0);
         const s = SERVICES[active] || SERVICES[0];
         return (
@@ -5227,13 +5259,9 @@
             </svg>
             <div className="dc-wrap">
               <SectionHead
-                eyebrow="Що ми робимо"
-                title={
-                  <>
-                    Послуг багато, <em>філософія</em> одна: поважати тварину
-                  </>
-                }
-                subtitle="Оберіть напрям — і подивіться, як виглядає наш підхід зсередини."
+                eyebrow={SITE.home.services.eyebrow}
+                title={<Rich text={SITE.home.services.title} />}
+                subtitle={SITE.home.services.subtitle}
               />
               <div className="dc-tabs">
                 {SERVICES.map((s, i) => (
@@ -5250,7 +5278,7 @@
               <div className="dc-service-panel">
                 <div className="dc-service-photo">
                   <div className="dc-service-photo-frame">
-                    <PH label={s.photo} src={s.src} />
+                    <PH label={s.photo} src={DCContent.safeImg(s.src)} />
                   </div>
                 </div>
                 <div className="dc-service-content">
@@ -5289,10 +5317,10 @@
                     className="dc-btn dc-btn-primary"
                     onClick={() =>
                       window.openLeadModal &&
-                      window.openLeadModal(SERVICE_LEAD_SERVICE[s.id])
+                      window.openLeadModal(s.leadService)
                     }
                   >
-                    Записатися{" "}
+                    {SITE.home.services.cta}{" "}
                     <span className="dc-btn-arrow">
                       <Arrow />
                     </span>
@@ -5304,23 +5332,10 @@
         );
       }
 
-      const SERVICE_LEAD_SERVICE = {
-        kinology: "Курс кінології",
-        grooming: "Грумінг",
-        hotel: "Зоо‑готель",
-        nanny: "Зооняня",
-      };
-
-      const PROCESS_STEPS = [
-        { step: "01", title: "Знайомство", icon: "👋" },
-        { step: "02", title: "Тест поведінки", icon: "🐾" },
-        { step: "03", title: "План занять", icon: "📋" },
-        { step: "04", title: "Заняття разом", icon: "🔧" },
-        { step: "05", title: "Звіти і відео", icon: "📱" },
-        { step: "06", title: "Випуск", icon: "🎓" },
-      ];
-
       function Process() {
+        const P = SITE.home.process;
+        // The stage lays bubbles out by position class, so at most six fit.
+        const steps = (P.steps || []).slice(0, 6);
         return (
           <section className="dc-process dc-section-with-wave" id="process">
             <WaveDivider from="#FFFEF7" variant="double" height={80} />
@@ -5338,27 +5353,23 @@
               style={{ position: "relative", zIndex: 1 }}
             >
               <SectionHead
-                eyebrow="Як ми працюємо"
-                title={
-                  <>
-                    Шість кроків від першого знайомства до <em>випускного</em>
-                  </>
-                }
+                eyebrow={P.eyebrow}
+                title={<Rich text={P.title} />}
                 align="center"
               />
               <div className="dc-process-stage">
-                {PROCESS_STEPS.map((p, i) => (
+                {steps.map((p, i) => (
                   <div key={i} className={`dc-bubble dc-bubble-${i + 1}`}>
                     <div className="dc-bubble-icon">{p.icon}</div>
                     <div className="dc-bubble-text">
-                      <div className="dc-bubble-step">Крок {p.step}</div>
+                      <div className="dc-bubble-step">Крок {String(i + 1).padStart(2, "0")}</div>
                       <div className="dc-bubble-title">{p.title}</div>
                     </div>
                   </div>
                 ))}
                 <img
                   className="dc-process-center"
-                  src="assets/images/process-dog.png"
+                  src={DCContent.safeImg(P.img)}
                   alt=""
                 />
               </div>
@@ -5367,21 +5378,21 @@
         );
       }
 
-      const TRAINERS = DCContent.defaults("trainers");
       function Team() {
+        const TRAINERS = SITE.trainers;
         return (
           <section className="dc-section dc-section-yellow dc-team-section" id="team">
             <div className="dc-wrap">
               <SectionHead
-                eyebrow="Команда"
-                title={<>Люди, з якими ви охоче залишите <em>найдорожче</em></>}
-                subtitle="Кожен наш фахівець — це сертифікація, профільна освіта і десятки годин стажування на рік."
+                eyebrow={SITE.home.team.eyebrow}
+                title={<Rich text={SITE.home.team.title} />}
+                subtitle={SITE.home.team.subtitle}
               />
 
               <div className="dc-team-cards">
                 {TRAINERS.map((t) => (
                   <article className="dc-tcard" key={t.name}>
-                    <img src={t.src} alt={t.name} loading="lazy" />
+                    <img src={DCContent.safeImg(t.src)} alt={t.name} loading="lazy" />
                     <div className="dc-tcard-body">
                       <div>
                         <h3 className="dc-tcard-name">{t.name}</h3>
@@ -5401,8 +5412,6 @@
         Services,
         Process,
         Team,
-        SERVICES,
-        TRAINERS,
       });
       // Dog Care — bottom sections
 
@@ -5447,47 +5456,11 @@
         },
       ];
 
-      const PRICING_GROUPS = DCContent.defaults("pricing");
 
+      // Icon set shared with the admin picker (DCContent.ICONS); markup is our own constant SVG.
       function PriceIcon({ id, size = 22 }) {
-        if (id === "consult")
-          return (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
-          );
-        if (id === "group")
-          return (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-          );
-        if (id === "nanny")
-          return (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="5" r="2" />
-              <path d="M5 22v-3a7 7 0 0 1 14 0v3" />
-              <path d="M12 9v4l2 2" />
-            </svg>
-          );
-        if (id === "courses")
-          return (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-              <path d="M6 12v5c3 3 9 3 12 0v-5" />
-            </svg>
-          );
-        if (id === "hotel")
-          return (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <polyline points="9 22 9 12 15 12 15 22" />
-            </svg>
-          );
-        return null;
+        const svg = DCContent.iconSvg(id, size);
+        return svg ? <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: svg }} /> : null;
       }
 
       function PkgCheck() {
@@ -5499,21 +5472,13 @@
         );
       }
 
-      const PRICE_LEAD_SERVICE = {
-        consult: "Консультація",
-        group: "Групові заняття",
-        courses: "Курс кінології",
-        nanny: "Зооняня",
-        hotel: "Зоо‑готель",
-      };
-
       function PriceCard({ group }) {
         return (
           <div className="pkg-cell">
             <article className="pkg-card">
               <div className="pkg-card-top">
                 <span className="pkg-icon">
-                  <PriceIcon id={group.id} size={26} />
+                  <PriceIcon id={group.iconKey || group.id} size={26} />
                 </span>
                 <h3 className="pkg-name">{group.label}</h3>
               </div>
@@ -5580,10 +5545,10 @@
                 className="pkg-bookbtn"
                 onClick={() =>
                   window.openLeadModal &&
-                  window.openLeadModal(PRICE_LEAD_SERVICE[group.id])
+                  window.openLeadModal(group.leadService)
                 }
               >
-                Записатися
+                {SITE.home.pricing.cta}
                 <span className="arr">
                   <Arrow />
                 </span>
@@ -5603,17 +5568,18 @@
             <div className="dc-wrap">
               <div className="pkg-grid">
                 <div className="pkg-left">
-                  <span className="pkg-badge">Прайс</span>
+                  {SITE.home.pricing.badge && (
+                    <span className="pkg-badge">{SITE.home.pricing.badge}</span>
+                  )}
                   <h2 className="pkg-title">
-                    Прозорі ціни <em>без сюрпризів</em> у чеку
+                    <Rich text={SITE.home.pricing.title} />
                   </h2>
                   <p className="pkg-desc">
-                    Школа, зооготель та грумінг у Івано‑Франківську. Для діючих
-                    учнів школи тренування — безкоштовні.
+                    {SITE.home.pricing.desc}
                   </p>
                 </div>
                 <div className="pkg-stage">
-                  {PRICING_GROUPS.map((g) => (
+                  {SITE.pricing.map((g) => (
                     <PriceCard key={g.id} group={g} />
                   ))}
                 </div>
@@ -5623,15 +5589,8 @@
         );
       }
 
-      const KINOLOG_FEATURES = [
-        "Тренування у звичному середовищі вашої собаки — там, де і виникають проблеми",
-        "Без стресу від поїздки та нового незнайомого місця",
-        "Консультація для всіх членів родини одночасно",
-        "Індивідуальний темп і розклад занять під вас",
-        "Аналіз поведінки вдома та розробка плану корекції",
-      ];
-
       function KinologVisit() {
+        const K = SITE.home.kinolog;
         return (
           <section
             className="dc-section dc-section-yellow dc-section-with-wave"
@@ -5642,18 +5601,16 @@
             <div className="dc-wrap">
               <div className="dc-kinolog-layout">
                 <div>
-                  <div className="dc-eyebrow-text">Кінолог на виїзд</div>
+                  <div className="dc-eyebrow-text">{K.eyebrow}</div>
                   <h2 className="dc-h2">
-                    Хочу <em>кінолога</em>
+                    <Rich text={K.title} />
                   </h2>
                   <p className="dc-kinolog-desc">
-                    Наш кінолог приїде до вас додому — без стресу дороги для
-                    собаки, без змін звичного середовища. Заняття там, де собака
-                    відчуває себе собою, а проблеми проявляються найчастіше.
+                    {K.desc}
                   </p>
                   <ul className="dc-service-features">
-                    {KINOLOG_FEATURES.map((f) => (
-                      <li key={f}>
+                    {(K.features || []).map((f, i) => (
+                      <li key={i}>
                         <span className="dc-check">
                           <svg
                             width="11"
@@ -5675,19 +5632,19 @@
                     ))}
                   </ul>
                   <div className="dc-service-price" style={{ marginTop: 28 }}>
-                    <span className="dc-service-price-from">від</span>
-                    <span className="dc-service-price-num">~900</span>
-                    <span className="dc-service-price-unit">₴ / година</span>
+                    <span className="dc-service-price-from">{K.priceFrom}</span>
+                    <span className="dc-service-price-num">{K.price}</span>
+                    <span className="dc-service-price-unit">{K.unit}</span>
                   </div>
                   <button
                     className="dc-btn dc-btn-primary"
                     style={{ marginTop: 24 }}
                     onClick={() =>
                       window.openLeadModal &&
-                      window.openLeadModal("Кінолог на виїзд")
+                      window.openLeadModal(K.leadService)
                     }
                   >
-                    Записатися{" "}
+                    {K.cta}{" "}
                     <span className="dc-btn-arrow">
                       <Arrow />
                     </span>
@@ -5696,26 +5653,16 @@
                 <div className="dc-kinolog-card">
                   <img
                     className="dc-kinolog-photo"
-                    src="assets/images/kinolog.jpg"
-                    alt="Кінолог Dog Care з собакою"
+                    src={DCContent.safeImg(K.img)}
+                    alt={K.imgAlt}
                   />
                   <div className="dc-kinolog-card-facts">
-                    <div>
-                      <div className="dc-kinolog-fact-num">1 год</div>
-                      <div className="dc-kinolog-fact-label">
-                        тривалість заняття
+                    {(K.facts || []).map((f, i) => (
+                      <div key={i}>
+                        <div className="dc-kinolog-fact-num">{f.num}</div>
+                        <div className="dc-kinolog-fact-label">{f.label}</div>
                       </div>
-                    </div>
-                    <div>
-                      <div className="dc-kinolog-fact-num">~900 ₴</div>
-                      <div className="dc-kinolog-fact-label">ціна виїзду</div>
-                    </div>
-                    <div>
-                      <div className="dc-kinolog-fact-num">ІФ</div>
-                      <div className="dc-kinolog-fact-label">
-                        Івано‑Франківськ та район
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -5724,44 +5671,12 @@
         );
       }
 
-      const TESTI = [
-        {
-          quote:
-            "За 6 тижнів наш Рекс перестав тягнути повідок і слухається без ласощів. Магія, але насправді — професіоналізм Оксани.",
-          name: "Ірина",
-          pet: "та Рекс (3 р., лабрадор)",
-          stars: 5,
-          initials: "ІР",
-        },
-        {
-          quote:
-            "Залишали Бусю на 10 днів у готелі — і отримували фото щодня. Повернулися — собака не схудла і навіть навчилася давати лапу.",
-          name: "Дмитро",
-          pet: "та Буся (5 р., шпіц)",
-          stars: 5,
-          initials: "ДМ",
-        },
-        {
-          quote:
-            "Павло — грумер від Бога. Йоркі вперше не тремтів у ванні, а потім ще й хвостом виляв, коли йшли додому.",
-          name: "Олена",
-          pet: "та Тоша (2 р., йорк)",
-          stars: 5,
-          initials: "ОК",
-        },
-      ];
-
-      // Відео з каналу @dogcare888 (https://www.youtube.com/@dogcare888)
-      const VIDEOS = [
-        { id: "5bshyFuJog0", title: "Дресирування цуценя Фреді" },
-        { id: "JCOA99ojZts", title: "Коргі Рональд — тренування" },
-        { id: "KUv0W0bBB1o", title: "Тренування Айви" },
-        { id: "gFkc4kjNdFo", title: "Бельгійська вівчарка Едісон · охорона" },
-        { id: "bdQR34DnA6U", title: "Жести на відстані" },
-        { id: "de_A4AMnLbs", title: "Токіо — тренування в парку" },
-      ];
-
       function VideoSlider() {
+        const T = SITE.home.testimonials;
+        // Admins may paste a full YouTube link; keep only valid ids.
+        const videos = (T.videos || [])
+          .map((v) => ({ ...v, id: DCContent.youtubeId(v.id) }))
+          .filter((v) => v.id);
         const [active, setActive] = useState(null);
         const trackRef = useRef(null);
         const slide = (dir) => {
@@ -5776,7 +5691,7 @@
         return (
           <div className="dc-videos">
             <div className="dc-videos-head">
-              <h3>Подивіться, як це у нас</h3>
+              <h3>{T.videosTitle}</h3>
               <div className="dc-videos-nav">
                 <button onClick={() => slide(-1)} aria-label="Попереднє">
                   ‹
@@ -5787,8 +5702,8 @@
               </div>
             </div>
             <div className="dc-videos-track" ref={trackRef}>
-              {VIDEOS.map((v) => (
-                <div key={v.id} className="dc-video">
+              {videos.map((v, i) => (
+                <div key={v.id + i} className="dc-video">
                   {active === v.id ? (
                     <iframe
                       src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0`}
@@ -5821,24 +5736,21 @@
       }
 
       function Testimonials() {
+        const T = SITE.home.testimonials;
         return (
-          <section className="dc-section dc-section-light">
+          <section className="dc-section dc-section-light" id="testimonials">
             <div className="dc-wrap">
               <SectionHead
-                eyebrow="Відгуки"
-                title={
-                  <>
-                    Що кажуть наші <em>випускники</em> та їхні люди
-                  </>
-                }
+                eyebrow={T.eyebrow}
+                title={<Rich text={T.title} />}
               />
               <div className="dc-testi-row">
-                {TESTI.map((t, i) => (
+                {(T.items || []).map((t, i) => (
                   <div key={i} className="dc-testi">
                     <div className="dc-testi-stars">★★★★★</div>
                     <p className="dc-testi-quote">«{t.quote}»</p>
                     <div className="dc-testi-author">
-                      <div className="dc-testi-avatar">{t.initials}</div>
+                      <div className="dc-testi-avatar">{t.initials || autoInitials(t.name)}</div>
                       <div>
                         <div className="dc-testi-name">{t.name}</div>
                         <div className="dc-testi-pet">{t.pet}</div>
@@ -5847,22 +5759,14 @@
                   </div>
                 ))}
               </div>
-              <VideoSlider />
+              {(T.videos || []).some((v) => DCContent.youtubeId(v.id)) && <VideoSlider />}
             </div>
           </section>
         );
       }
 
       function Marquee() {
-        const items = [
-          "Кінологія",
-          "Грумінг",
-          "Зоо‑готель",
-          "Соціалізація",
-          "Догляд",
-          "З любов'ю",
-          "Без стресу",
-        ];
+        const items = SITE.home.marquee.items || [];
         const line = (
           <span>
             {items.map((w, i) => (
@@ -5891,22 +5795,18 @@
       }
 
       function ContactForm() {
+        const C = SITE.home.contact;
+        const services = (C.services || []).filter(Boolean);
         const [data, setData] = useState({
           name: "",
           phone: "+380 ",
           pet: "",
-          service: "Курс кінології",
+          service: services[0] || "",
           message: "",
         });
         const [sent, setSent] = useState(false);
         const [sending, setSending] = useState(false);
         const [errors, setErrors] = useState({});
-        const services = [
-          "Курс кінології",
-          "Грумінг",
-          "Зоо‑готель",
-          "Консультація",
-        ];
 
         async function submit(e) {
           e.preventDefault();
@@ -5953,27 +5853,30 @@
               <div className="dc-form-card">
                 <div className="dc-form-side">
                   <h2>
-                    Запишіть свого <em>хвостика</em> на пробне заняття
+                    <Rich text={C.title} />
                   </h2>
                   <p>
-                    Залиште номер — і ми передзвонимо протягом дня, щоб
-                    підібрати зручний час і спеціаліста.
+                    {C.text}
                   </p>
+                  {SITE.contacts.school.phone && (
+                    <div className="dc-contact-row">
+                      <span className="dc-contact-ic">📞</span> {SITE.contacts.school.phone}
+                    </div>
+                  )}
+                  {SITE.contacts.email && (
+                    <div className="dc-contact-row">
+                      <span className="dc-contact-ic">✉️</span> {SITE.contacts.email}
+                    </div>
+                  )}
                   <div className="dc-contact-row">
-                    <span className="dc-contact-ic">📞</span> +380 (66) 130 8884
+                    <span className="dc-contact-ic">📍</span>{" "}
+                    {[SITE.contacts.city, SITE.contacts.address].filter(Boolean).join(", ")}
                   </div>
-                  <div className="dc-contact-row">
-                    <span className="dc-contact-ic">✉️</span>{" "}
-                    dogcare8888@gmail.com
-                  </div>
-                  <div className="dc-contact-row">
-                    <span className="dc-contact-ic">📍</span> Івано-Франківськ,
-                    вул. Молодіжна 40
-                  </div>
-                  <div className="dc-contact-row">
-                    <span className="dc-contact-ic">⏰</span> Пн–Нд · 8:00 —
-                    21:00
-                  </div>
+                  {SITE.contacts.school.hours && (
+                    <div className="dc-contact-row">
+                      <span className="dc-contact-ic">⏰</span> {SITE.contacts.school.hours}
+                    </div>
+                  )}
                 </div>
                 <form className="dc-form" onSubmit={submit}>
                   <div className="dc-form-row">
@@ -6071,7 +5974,7 @@
                       "Надсилаємо…"
                     ) : (
                       <React.Fragment>
-                        Записатися на послугу <Arrow />
+                        {C.submit} <Arrow />
                       </React.Fragment>
                     )}
                   </button>
@@ -6103,7 +6006,10 @@
                         letterSpacing: "-0.03em",
                       }}
                     >
-                      Дякуємо, {data.name || "друже"}!
+                      <Tpl
+                        text={C.successTitle}
+                        vars={{ name: data.name || "друже", phone: data.phone || "ваш номер" }}
+                      />
                     </h3>
                     <p
                       style={{
@@ -6112,8 +6018,10 @@
                         margin: 0,
                       }}
                     >
-                      Ми передзвонимо протягом дня на{" "}
-                      {data.phone || "ваш номер"}, щоб погодити час і фахівця.
+                      <Tpl
+                        text={C.successText}
+                        vars={{ name: data.name || "друже", phone: data.phone || "ваш номер" }}
+                      />
                     </p>
                     <button
                       className="dc-btn dc-btn-ghost"
@@ -6141,42 +6049,32 @@
         },
       ];
 
+      // Footer link from admin content: unsafe schemes become "#",
+      // external links open in a new tab.
+      function FooterLink({ link }) {
+        const href = DCContent.safeUrl(link.href || "#");
+        const ext = /^https?:/i.test(href);
+        return (
+          <a
+            href={href}
+            target={ext ? "_blank" : undefined}
+            rel={ext ? "noopener noreferrer" : undefined}
+          >
+            {link.label}
+          </a>
+        );
+      }
+
       function Footer() {
-        const [socials, setSocials] = React.useState({});
-        React.useEffect(() => {
-          // local cache first (instant), then Firestore (shared, authoritative)
-          try {
-            const s = localStorage.getItem("dc_socials");
-            if (s) setSocials(JSON.parse(s));
-          } catch (e) {}
-          try {
-            if (window.firebase && firebase.firestore) {
-              firebase
-                .firestore()
-                .collection("site_content")
-                .doc("socials")
-                .get()
-                .then((snap) => {
-                  if (snap.exists) {
-                    const d = snap.data();
-                    if (d && typeof d.json === "string") {
-                      const val = JSON.parse(d.json);
-                      setSocials(val);
-                      try { localStorage.setItem("dc_socials", d.json); } catch (e) {}
-                    }
-                  }
-                })
-                .catch(() => {});
-            }
-          } catch (e) {}
-        }, []);
+        const socials = SITE.socials;
+        const F = SITE.home.footer;
 
         const socialLinks = FOOTER_SOCIAL_DEFS.map((d) => {
           const val = socials[d.key];
           return {
             key: d.key,
             fa: d.fa,
-            url: val ? d.href(val) : "#",
+            url: (val && DCContent.safeUrl(d.href(val))) || "#",
             active: !!val,
           };
         });
@@ -6191,8 +6089,7 @@
                     <LogoHorizontal height={48} color="var(--yellow)" />
                   </div>
                   <p className="dc-footer-desc">
-                    Школа собак, грумінг‑салон і зоо‑готель у самому серці
-                    міста. З 2018 року поряд із вашими хвостиками.
+                    {F.desc}
                   </p>
                   <div className="dc-socials">
                     {socialLinks.map(({ key, fa, url, active }) => (
@@ -6211,61 +6108,38 @@
                     ))}
                   </div>
                 </div>
+                {(F.cols || []).map((col, ci) => (
+                  <div key={ci}>
+                    <h4>{col.title}</h4>
+                    <ul>
+                      {(col.links || []).map((l, li) => (
+                        <li key={li}>
+                          <FooterLink link={l} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
                 <div>
-                  <h4>Послуги</h4>
+                  <h4>{F.contactsTitle}</h4>
                   <ul>
-                    <li>
-                      <a href="#">Курс кінології</a>
-                    </li>
-                    <li>
-                      <a href="#">Корекція поведінки</a>
-                    </li>
-                    <li>
-                      <a href="#">Грумінг</a>
-                    </li>
-                    <li>
-                      <a href="#">Зоо‑готель</a>
-                    </li>
-                    <li>
-                      <a href="#">Виїзні заняття</a>
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <h4>Школа</h4>
-                  <ul>
-                    <li>
-                      <a href="#">Про нас</a>
-                    </li>
-                    <li>
-                      <a href="#">Команда</a>
-                    </li>
-                    <li>
-                      <a href="#">Блог</a>
-                    </li>
-                    <li>
-                      <a href="#">Випускники</a>
-                    </li>
-                    <li>
-                      <a href="#">Партнери</a>
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <h4>Контакти</h4>
-                  <ul>
-                    <li><a href="tel:+380661308884">+380 (66) 130 8884</a></li>
-                    <li><a href="mailto:dogcare8888@gmail.com">dogcare8888@gmail.com</a></li>
-                    <li>вул. Молодіжна 40</li>
-                    <li>Івано-Франківськ, Україна</li>
+                    {SITE.contacts.school.phone && (
+                      <li><a href={DCContent.link("tel", SITE.contacts.school.phone)}>{SITE.contacts.school.phone}</a></li>
+                    )}
+                    {SITE.contacts.email && (
+                      <li><a href={DCContent.link("mailto", SITE.contacts.email)}>{SITE.contacts.email}</a></li>
+                    )}
+                    <li>{SITE.contacts.address}</li>
+                    <li>{[SITE.contacts.city, SITE.contacts.country].filter(Boolean).join(", ")}</li>
                   </ul>
                 </div>
               </div>
               <div className="dc-footer-bottom">
-                <div>© 2026 Dog Care School. Усі права захищені.</div>
+                <div>{F.copyright}</div>
                 <div style={{ display: "flex", gap: 24 }}>
-                  <a href="#">Політика конфіденційності</a>
-                  <a href="#">Умови</a>
+                  {(F.legal || []).map((l, i) => (
+                    <FooterLink key={i} link={l} />
+                  ))}
                 </div>
               </div>
             </div>
@@ -6345,20 +6219,13 @@
       }
 
       function LeadModal() {
-        const SERVICES = [
-          "Курс кінології",
-          "Групові заняття",
-          "Кінолог на виїзд",
-          "Грумінг",
-          "Зоо‑готель",
-          "Зооняня",
-          "Консультація",
-        ];
+        const L = SITE.home.lead;
+        const SERVICES = (L.services || []).filter(Boolean);
         const empty = {
           name: "",
           phone: "+380 ",
           pet: "",
-          service: "Курс кінології",
+          service: SERVICES[0] || "",
           message: "",
         };
         const [open, setOpen] = useState(false);
@@ -6369,12 +6236,13 @@
 
         useEffect(() => {
           window.openLeadModal = (service) => {
-            setData({ ...empty, service: service || "Курс кінології" });
+            setData({ ...empty, service: service || empty.service });
             setErrors({});
             setSent(false);
             setOpen(true);
           };
-        }, []);
+          // Re-bind when the published content arrives with other services.
+        }, [empty.service]);
 
         useEffect(() => {
           lockScroll(open);
@@ -6430,11 +6298,14 @@
                       marginBottom: 12,
                     }}
                   >
-                    Дякуємо, {data.name}!
+                    <Tpl text={L.successTitle} vars={data} />
                   </h3>
                   <p style={{ color: "var(--ink-2)", marginBottom: 24 }}>
-                    Ми передзвонимо протягом дня на{" "}
-                    <strong>{data.phone}</strong>.
+                    <Tpl
+                      text={L.successText}
+                      vars={data}
+                      wrap={(k, v) => (k === "phone" ? <strong>{v}</strong> : v)}
+                    />
                   </p>
                   <button
                     className="dc-btn dc-btn-ghost"
@@ -6452,7 +6323,7 @@
                       marginBottom: 6,
                     }}
                   >
-                    Записатися
+                    {L.title}
                   </h3>
                   <p
                     style={{
@@ -6461,7 +6332,7 @@
                       marginBottom: 24,
                     }}
                   >
-                    Залиште номер — і ми передзвонимо протягом дня.
+                    {L.text}
                   </p>
                   <form
                     onSubmit={submit}
@@ -6550,7 +6421,7 @@
                         "Надсилаємо…"
                       ) : (
                         <React.Fragment>
-                          Залишити заявку <Arrow />
+                          {L.submit} <Arrow />
                         </React.Fragment>
                       )}
                     </button>
@@ -6704,7 +6575,7 @@
             <Team />
             <Pricing />
             <KinologVisit />
-            {t.showMarquee && <Marquee />}
+            {t.showMarquee && SITE.home.marquee.enabled !== false && <Marquee />}
             <Testimonials />
             <ContactForm />
             <Footer />
@@ -6762,56 +6633,46 @@
       }
 
       function AboutBlock() {
+        const A = SITE.home.about;
+        const BULLET_ICONS = [Heart, PawPrint];
         return (
           <section className="dc-section dc-about" id="about">
             <div className="dc-wrap">
               <div className="dc-about-grid">
                 <div className="dc-about-content">
-                  <div className="dc-eyebrow-text">Про школу</div>
+                  <div className="dc-eyebrow-text">{A.eyebrow}</div>
                   <h2 className="dc-h2">
-                    Школа №1 у Івано‑Франківську з{" "}
-                    <em className="dc-about-highlight">командою</em>{" "}
-                    професіоналів
+                    <Rich text={A.title} emClass="dc-about-highlight" />
                   </h2>
                   <p className="dc-about-lead">
-                    Наша місія — допомогти тобі виховати із свого цуценяти чи
-                    собаки справжнього друга та захисника. Навчаємо будувати
-                    стосунки без криків, стресу та страху.
+                    {A.lead}
                   </p>
                   <div className="dc-about-bullets">
-                    <div className="dc-about-bullet">
-                      <div className="dc-about-bullet-ic">
-                        <Heart size={18} />
-                      </div>
-                      <div>
-                        <div className="dc-about-bullet-title">
-                          Без криків і стресу
+                    {(A.bullets || []).map((b, i) => {
+                      const Icon = BULLET_ICONS[i % BULLET_ICONS.length];
+                      return (
+                        <div className="dc-about-bullet" key={i}>
+                          <div className="dc-about-bullet-ic">
+                            <Icon size={18} />
+                          </div>
+                          <div>
+                            <div className="dc-about-bullet-title">
+                              {b.title}
+                            </div>
+                            <div className="dc-about-bullet-sub">
+                              {b.sub}
+                            </div>
+                          </div>
                         </div>
-                        <div className="dc-about-bullet-sub">
-                          Довіра замість муштри
-                        </div>
-                      </div>
-                    </div>
-                    <div className="dc-about-bullet">
-                      <div className="dc-about-bullet-ic">
-                        <PawPrint size={18} />
-                      </div>
-                      <div>
-                        <div className="dc-about-bullet-title">
-                          Індивідуальний підхід
-                        </div>
-                        <div className="dc-about-bullet-sub">
-                          До кожного вихованця
-                        </div>
-                      </div>
-                    </div>
+                      );
+                    })}
                   </div>
                 </div>
                 <div className="dc-about-photo">
                   <img
                     className="dc-about-dog"
-                    src="assets/images/dog%20about.png"
-                    alt="Школа №1 у Івано-Франківську · 300+ вивчених собак"
+                    src={DCContent.safeImg(A.img)}
+                    alt={A.imgAlt}
                   />
                 </div>
               </div>
@@ -6820,60 +6681,12 @@
         );
       }
 
-      // Editable content (admin.html → Firestore site_content): render right away from the
-      // localStorage cache, then re-render once Firestore (shared, authoritative) answers.
-      // Merge rules live in assets/js/site-content.js.
-      const CONTENT = [
-        { key: "services", ls: "dc_services", arr: SERVICES },
-        { key: "trainers", ls: "dc_trainers", arr: TRAINERS },
-        { key: "pricing", ls: "dc_pricing", arr: PRICING_GROUPS },
-      ];
-      function applyContent(c, saved, schema) {
-        const next = DCContent.merge(c.key, saved, schema);
-        if (JSON.stringify(next) === JSON.stringify(c.arr)) return false;
-        c.arr.splice(0, c.arr.length, ...next);
-        return true;
-      }
-      (function () {
-        let lsSchema = 0;
-        try { lsSchema = parseInt(localStorage.getItem("dc_content_schema")) || 0; } catch (e) {}
-        CONTENT.forEach((c) => {
-          try {
-            const raw = localStorage.getItem(c.ls);
-            if (raw) applyContent(c, JSON.parse(raw), lsSchema);
-          } catch (e) {}
-        });
-      })();
-
       const root = ReactDOM.createRoot(document.getElementById("root"));
       root.render(<App />);
-
-      if (window.firebase && firebase.firestore) {
-        const col = firebase.firestore().collection("site_content");
-        Promise.all(
-          CONTENT.map((c) =>
-            col
-              .doc(c.key)
-              .get()
-              .then((snap) => {
-                const d = snap.exists ? snap.data() : null;
-                const changed =
-                  d && typeof d.json === "string"
-                    ? applyContent(c, JSON.parse(d.json), d.schema)
-                    : false;
-                try { localStorage.setItem(c.ls, JSON.stringify(c.arr)); } catch (e) {}
-                return { ok: true, changed };
-              })
-              .catch(() => ({ ok: false, changed: false })),
-          ),
-        ).then((results) => {
-          // Cached arrays are already merged/migrated, so mark them current once all docs loaded.
-          if (results.every((r) => r.ok)) {
-            try { localStorage.setItem("dc_content_schema", String(DCContent.SCHEMA)); } catch (e) {}
-          }
-          if (results.some((r) => r.changed)) root.render(<App />);
-        });
-      }
+      CONTENT_LOAD.ready.then(({ changed }) => {
+        if (changed.length) root.render(<App />);
+        DCContent.applySeo(SITE.home.seo);
+      });
     </script>
     <script>
       // Prevent pinch-zoom (iOS Safari ignores user-scalable=no since iOS 10)

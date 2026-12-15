@@ -13,4 +13,36 @@ HTML/assets as static files and auto-detects `api/*.js` as functions.
      leaked into git history and must be treated as compromised).
    - `TELEGRAM_CHAT_ID`
 3. `vercel --prod` (or redeploy from the dashboard) after adding the env vars.
-4. Set your own admin password in `admin.html` (`CREDS.pass`) before going live.
+4. Paste `firestore.rules` into the Firebase Console (Firestore → Rules → Publish).
+   The admin needs the current rules for drafts and history; with older rules it
+   opens read-only and says so.
+5. Open `admin.html`: the first visit creates the first admin account; more
+   admins are added in its «Адміни» tab.
+
+## Editing the site (admin.html)
+
+Every change goes into a **draft** first — visitors see nothing until you
+publish.
+
+- **Зберегти** saves your edits as a draft (shared by all admins).
+- **👁 Перегляд** opens the site with drafts applied (only for a signed-in
+  admin; there's a banner at the top).
+- **🚀 Опублікувати** shows what changed per section and makes it live. The
+  previous version is kept in **🕘 Історія**, where any version can be
+  restored as a draft.
+
+What lives where:
+
+| Tab | Edits |
+| --- | --- |
+| 🏠 Головна | Menu, hero, «Про школу», section headings, process steps, «Кінолог на виїзд», marquee, testimonials and YouTube videos, contact form, sign-up popup, footer, SEO |
+| 🦴 Послуги, 👥 Команда, 💰 Ціни | Service tabs, team cards, price cards of the home page |
+| ✂️ Грумінг | Everything on grooming.html: hero, before/after, rules, prices, gallery, steps, groomer, FAQ, footer, booking form, SEO |
+| 📞 Контакти | Address, phones, email, hours, social links — shared by both pages |
+| 🕘 Історія | Past versions, JSON backup download and import (import goes into drafts) |
+| 🔐 Адміни | Who can sign in |
+
+Text tips: in headings `*word*` is highlighted, `**word**` is bold and a new
+line becomes a line break. Photos are uploaded to Cloudinary; «Повернути
+стандартне» puts the original photo back. Link previews in Telegram/Facebook
+use the defaults written in each page's `<head>`, not the SEO fields.

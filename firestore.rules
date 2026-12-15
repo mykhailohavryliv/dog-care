@@ -30,13 +30,30 @@ service cloud.firestore {
         && request.resource.data.email is string;
     }
 
-    // Editable site content (services, trainers, pricing, socials, grooming, grooming_meta)
-    match /site_content/{doc} {
-      allow read: if true;
-      allow write: if isAdmin();
+    // Editable site content. Keep this list in sync with DCContent.KEYS (assets/js/site-content.js).
+    function contentKey(doc) {
+      return doc in ["services", "trainers", "pricing", "socials", "grooming", "grooming_meta",
+                     "contacts", "home", "grooming_page"];
     }
 
-    // Grooming gallery photos
+    // Published content: what visitors see. admin.html writes here only when publishing a draft.
+    match /site_content/{doc} {
+      allow read: if true;
+      allow write: if isAdmin() && contentKey(doc);
+    }
+
+    // Unpublished edits (one draft per doc, shared by all admins); pages read them only in
+    // ?preview=1 mode for a signed-in admin.
+    match /site_content_draft/{doc} {
+      allow read, write: if isAdmin() && contentKey(doc);
+    }
+
+    // Published versions replaced by a newer publish — append-only, for restoring old content.
+    match /site_content_history/{id} {
+      allow read, create: if isAdmin();
+    }
+
+    // Legacy grooming gallery: read by grooming.html until grooming_page.gallery is published.
     match /grm_photos/{doc} {
       allow read: if true;
       allow write: if isAdmin();

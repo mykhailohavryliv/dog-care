@@ -7,40 +7,56 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A static marketing site for a dog grooming business (`index.html`, `grooming.html`) plus a
 Firebase-Auth-gated admin panel (`admin.html`) for editing site content, and one Vercel serverless
 function (`api/send-telegram.js`) that forwards booking-form submissions to Telegram. There is no
-build step, no bundler, no package.json, and no test suite — pages are large single HTML files with
-inline `<script>` blocks and CDN-loaded dependencies (React 18 + Babel standalone for JSX-in-browser,
-GSAP/ScrollTrigger for animation, Firebase compat SDKs for Firestore).
+bundler and nothing is built on deploy — pages are large single HTML files with inline `<script>`
+blocks and CDN-loaded dependencies (React 18 UMD, GSAP/ScrollTrigger for animation, Firebase compat
+SDKs for Firestore). The one compile step is the home page's JSX: `src/home.jsx` → `assets/js/home.js`
+(esbuild, committed; see below).
 
 `legacy/` holds an older, pre-refactor version of the site (separate `.jsx` files, old CSS) kept for
 reference only — it is not deployed and should not be edited unless explicitly asked to.
 
 ## Running / testing locally
 
-No install or build step exists. To preview:
+To preview:
 
 ```
 vercel dev        # serves static files + api/*.js the same way production does
 ```
 
 or simply open the HTML files directly in a browser (Firestore/Telegram features need network access
-either way; there's no local mock). There is no lint or test command — verify changes by opening the
-page in a browser and exercising the flow manually.
+either way; there's no local mock). Unit tests (Node's built-in runner, no dependencies) cover the
+lead pipeline — `assets/js/lead.js` and `api/send-telegram.js`:
+
+```
+node --test 'tests/*.test.js'      # or: npm test
+```
+
+Everything else is verified by opening the page in a browser and exercising the flow.
+
+**The home page's React app lives in `src/home.jsx`.** After editing it run `npm install` (once) and
+`npm run build:home`, and commit both files — `index.html` loads the compiled `assets/js/home.js`,
+Vercel doesn't build anything. CI fails if `home.js` is stale. It compiles as a classic script (no
+modules), so top-level declarations are globals exactly as when Babel ran in the browser.
+`package.json` holds only this dev tooling and is not deployed.
 
 ## Deployment
 
 Single Vercel project (see `.vercel/project.json`, project name `dog-care`). Vercel serves the root
-HTML/assets as static files and auto-detects `api/*.js` as serverless functions — no `vercel.json`
-needed.
+HTML/assets as static files and auto-detects `api/*.js` as serverless functions. `vercel.json` adds
+security headers (no framing, nosniff, `noindex` for `admin.html`) and rewrites `/robots.txt` and
+`/sitemap.xml` to `api/seo.js`, which builds them from the request host (add new public pages to its
+`PAGES`); `.vercelignore` keeps
+`legacy/`, `tests/`, docs and `firestore.rules` out of the deployment — add new non-site files there.
 
 ```
 vercel            # preview deploy
 vercel --prod     # production deploy
 ```
 
-Required Vercel env vars: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (see `api/send-telegram.js`).
-A GitHub Actions workflow (`.github/workflows/deploy.yml`) also mirrors `main` to a `gh-pages` branch
-via `github-pages-deploy-action` — this is a secondary/legacy static mirror; the Vercel deployment is
-the one with a working `/api` proxy.
+Required Vercel env vars: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (see `api/send-telegram.js`),
+`CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (see `api/cloudinary-sign.js`).
+Vercel is the only deployment. (The old GitHub Pages mirror had no `/api`, so its forms couldn't
+work; its workflow was removed.)
 
 **Note:** a Telegram bot token previously leaked into git history and was rotated; never commit real
 token values into `api/send-telegram.js` or anywhere else — they belong only in Vercel's encrypted env
@@ -109,27 +125,39 @@ This is the part that isn't obvious from reading any single file:
   textarea, select, checkbox, icon picker, list, repeater, group, image) bound directly to the doc
   object. `DOC_HOOKS` holds per-doc normalisation before save (YouTube link → id, Telegram username →
   URL, empty gallery slots dropped) and the names used in the publish dialog.
-- Photos are uploaded from the admin to Cloudinary (unsigned preset, resized in the browser; fields
-  marked `transparent` keep PNG alpha) and only the URL is stored. The grooming gallery is
+- Photos are uploaded from the admin to Cloudinary (resized in the browser; fields marked
+  `transparent` keep PNG alpha) and only the URL is stored. Uploads are **signed**: the admin sends
+  its Firebase ID token to `api/cloudinary-sign.js`, which reads `admins/{uid}` over Firestore REST
+  with that token (Firestore verifies it and applies the rules) and only then signs `{folder,
+  allowed_formats, timestamp}` with `CLOUDINARY_API_SECRET`. There is no unsigned preset in the code. The grooming gallery is
   `grooming_page.gallery` (`[{ url, path, alt }]`); until one is published the page still reads the
   legacy `grm_photos` collection, and the admin pre-fills the list from it.
 - Firebase project id is `dog-care-9aef2`; the config object (apiKey etc.) is intentionally public
   client config — that's expected for Firebase web apps and is not a secret by itself, but Firestore
   security rules (`firestore.rules`) are what actually gate writes.
-- The booking/contact form flow calls `/api/send-telegram` (same-origin on Vercel) rather than
-  hitting the Telegram API directly, so the bot token stays server-side.
+- **Leads.** Both booking forms post raw fields (`{ page, name, phone, pet, breed, service, date,
+  message, website }`) to `/api/send-telegram` (same-origin on Vercel), so the bot token stays
+  server-side. The function validates them again, builds the Telegram message itself and escapes
+  every value; it rejects a foreign/missing `Origin`, fakes success for the `website` honeypot and
+  limits each IP to 5 leads per 10 minutes per instance. Phone formatting/validation, limits and the
+  message format live in one file, `assets/js/lead.js` (`window.DCLead` on the pages, `require` in
+  the function) — don't add another phone formatter to a page.
 
 To add an editable field: add it with its current value to the defaults in `site-content.js`, read
-it on the page (`SITE.<key>…` in `index.html`, a `data-dc-*` attribute in `grooming.html`), and add a
+it on the page (`SITE.<key>…` in `src/home.jsx`, then `npm run build:home`; a `data-dc-*` attribute in `grooming.html`), and add a
 field to the matching section in `TABS`. A new top-level doc also needs an entry in `DOCS`,
 `DOC_LABELS` and the `contentKey` list in `firestore.rules`.
+
+**CDN scripts are pinned with Subresource Integrity** (`integrity` + `crossorigin` on every
+unpkg/cdnjs/gstatic tag, `AUTH_SDK_SRI` in `site-content.js` for the preview-mode Auth SDK). When
+changing a library version, update its hash too (sha384 of the exact file), or the browser refuses
+to run it.
 
 ## Working inside the big HTML files
 
 `index.html`, `grooming.html`, and `admin.html` are each several thousand lines mixing markup, CSS,
-and multiple `<script>` blocks (a small vanilla `<image-slot>` custom element, then a
-`type="text/babel"` block containing the actual React app for that page). When making targeted edits,
+and `<script>` blocks (`index.html` is mostly CSS; its React app is `src/home.jsx`). When making targeted edits,
 search for the relevant section/component name rather than reading the whole file, and check whether
 the same UI text/logic is duplicated across `index.html` and `grooming.html` (they share a header,
-footer, and Telegram-proxy call pattern but are otherwise independent: `index.html` is a React tree
-compiled by Babel in the browser, `grooming.html` is static markup plus vanilla JS and GSAP).
+footer, and lead form pattern but are otherwise independent: `index.html` is a React tree
+(`src/home.jsx`), `grooming.html` is static markup plus vanilla JS and GSAP).

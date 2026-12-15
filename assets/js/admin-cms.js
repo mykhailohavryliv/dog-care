@@ -638,6 +638,19 @@
     { key: "note", label: "Примітка під ціною", half: true },
   ];
 
+  // «Послуга в заявці»: which option the lead modal preselects; options follow the live lead list
+  const LEAD_SERVICE = {
+    key: "leadService",
+    type: "select",
+    label: "Послуга у формі заявки",
+    half: true,
+    hint: "Список — у «Головна → Спливаюче вікно заявки».",
+    options: () =>
+      [{ value: "", label: "— перша у списку —" }].concat(
+        ((Store.work.home && Store.work.home.lead && Store.work.home.lead.services) || []).filter(Boolean).map((s) => ({ value: s, label: s })),
+      ),
+  };
+
   const SERVICE_FIELDS = [
     { key: "tab", label: "Назва вкладки", half: true },
     { key: "icon", label: "Іконка (емодзі)", half: true, placeholder: "🐾" },
@@ -647,6 +660,7 @@
     { key: "price", type: "number", label: "Ціна «від»", half: true },
     { key: "unit", label: "Одиниця", half: true, placeholder: "₴ / година" },
     { key: "src", type: "image", label: "Фото", aspect: "4 / 3" },
+    LEAD_SERVICE,
   ];
 
   const TRAINER_FIELDS = [
@@ -684,6 +698,7 @@
 
   const PRICING_FIELDS = [
     { key: "label", label: "Назва групи" },
+    { key: "iconKey", type: "icon", label: "Іконка", icons: DCContent.ICONS },
     { key: "desc", type: "textarea", label: "Опис" },
     { key: "includes", type: "list", label: "Що входить", addLabel: "Додати пункт" },
     {
@@ -724,6 +739,7 @@
       ],
     },
     { key: "footnote", type: "textarea", label: "Примітка внизу картки", rows: 2 },
+    LEAD_SERVICE,
   ];
 
   const FOOTER_LINK = [
@@ -1114,7 +1130,7 @@
               itemLabel: "Послуга",
               addLabel: "Додати послугу",
               summary: (s) => [s.icon, s.tab || s.title].filter(Boolean).join(" "),
-              newItem: () => ({ id: uid("svc"), icon: "🐾", tab: "", title: "", desc: "", features: [], price: "", unit: "₴", photo: "", src: "" }),
+              newItem: () => ({ id: uid("svc"), icon: "🐾", tab: "", title: "", desc: "", features: [], price: "", unit: "₴", photo: "", src: "", leadService: "" }),
               onDuplicate: (c) => (c.id = uid("svc")),
               fields: SERVICE_FIELDS,
             },
@@ -1175,7 +1191,7 @@
               itemLabel: "Група",
               addLabel: "Додати групу",
               summary: (g) => g.label,
-              newItem: () => ({ id: uid("grp"), label: "", desc: "", includes: [], rows: [] }),
+              newItem: () => ({ id: uid("grp"), iconKey: "paw", label: "", desc: "", includes: [], rows: [], leadService: "" }),
               onDuplicate: (c) => (c.id = uid("grp")),
               fields: PRICING_FIELDS,
             },

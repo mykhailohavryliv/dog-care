@@ -1037,6 +1037,29 @@
         resize: vertical;
         line-height: 1.45;
       }
+      .ff-icons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .ff-icon {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        background: #fff;
+        color: #1a1814;
+        cursor: pointer;
+      }
+      .ff-icon:hover {
+        border-color: #1a1814;
+      }
+      .ff-icon.on {
+        background: #ffd23f;
+        border-color: #1a1814;
+      }
       .ff-check-label {
         display: flex;
         align-items: center;

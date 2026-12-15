@@ -1,14 +1,17 @@
 /* Dog Care admin — schema-driven form engine (no build step, plain DOM).
    A form is a list of field definitions bound to an object; every edit writes straight into that
    object and calls ctx.onChange(). Values are only ever put into the DOM via textContent/value,
-   so nothing typed in the admin is interpreted as HTML here.
+   so nothing typed in the admin is interpreted as HTML here (the icon picker's innerHTML is the
+   constant SVG set from site-content.js, never admin input).
 
    Field types: text, url, email, phone, number, textarea, title, select, checkbox, info,
                 list (strings), repeater (objects), group (nested object), inline (collapsible block
-                of fields on the same object), image.
+                of fields on the same object), image, icon.
    Common props: key, label, hint, placeholder, half (two per row), rows (textarea).
    repeater: fields, newItem(), summary(item, i), min, max, addLabel, itemLabel
    group:    fields, collapsible, collapsed
+   select:   options [{value,label}] or options(obj) → same; a saved value missing from the list is kept
+   icon:     icons { key: {label, svg} }
    image:    aspect (CSS aspect-ratio of the preview), maxSize (px, longest side),
              transparent (keep PNG/WebP alpha instead of converting to JPEG)
    ctx: { onChange(), uploadImage(file, maxSize, {transparent}) → Promise<url>, defaultAt(path) → value|undefined,
@@ -122,17 +125,50 @@
   }
 
   function selectField(f, obj, ctx) {
+    const opts = (typeof f.options === "function" ? f.options(obj) : f.options || []).slice();
+    const cur = obj[f.key];
+    // Keep a saved value the list no longer has instead of silently switching it
+    if (cur != null && !opts.some((o) => o.value === cur)) opts.push({ value: cur, label: cur + " (немає у списку)" });
     const sel = h(
       "select",
       { class: "ff-input", disabled: !!ctx.readOnly },
-      (f.options || []).map((o) => h("option", { value: o.value, text: o.label })),
+      opts.map((o) => h("option", { value: o.value, text: o.label })),
     );
-    sel.value = obj[f.key] == null ? (f.options[0] || {}).value : obj[f.key];
+    sel.value = cur == null ? (opts[0] || {}).value : cur;
     sel.addEventListener("change", () => {
       obj[f.key] = sel.value;
       ctx.onChange();
     });
     return wrap(f, sel);
+  }
+
+  // Visual picker over f.icons = { key: { label, svg } } (inner SVG markup from our own code)
+  function iconField(f, obj, ctx) {
+    const box = h("div", { class: "ff-icons", role: "radiogroup" });
+    const draw = () =>
+      replaceKids(
+        box,
+        Object.keys(f.icons).map((k) => {
+          const b = h("button", {
+            type: "button",
+            class: "ff-icon" + (obj[f.key] === k ? " on" : ""),
+            title: f.icons[k].label,
+            role: "radio",
+            "aria-checked": String(obj[f.key] === k),
+            "aria-label": f.icons[k].label,
+            disabled: !!ctx.readOnly,
+            onclick: () => {
+              obj[f.key] = k;
+              draw();
+              ctx.onChange();
+            },
+          });
+          b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + f.icons[k].svg + "</svg>";
+          return b;
+        }),
+      );
+    draw();
+    return wrap(f, box);
   }
 
   function checkboxField(f, obj, ctx) {
@@ -438,6 +474,8 @@
         return textareaField(f, obj, ctx);
       case "select":
         return selectField(f, obj, ctx);
+      case "icon":
+        return iconField(f, obj, ctx);
       case "checkbox":
         return checkboxField(f, obj, ctx);
       case "list":

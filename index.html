@@ -5968,21 +5968,25 @@
                     Залиште номер — і ми передзвонимо протягом дня, щоб
                     підібрати зручний час і спеціаліста.
                   </p>
+                  {SITE.contacts.school.phone && (
+                    <div className="dc-contact-row">
+                      <span className="dc-contact-ic">📞</span> {SITE.contacts.school.phone}
+                    </div>
+                  )}
+                  {SITE.contacts.email && (
+                    <div className="dc-contact-row">
+                      <span className="dc-contact-ic">✉️</span> {SITE.contacts.email}
+                    </div>
+                  )}
                   <div className="dc-contact-row">
-                    <span className="dc-contact-ic">📞</span> +380 (66) 130 8884
+                    <span className="dc-contact-ic">📍</span>{" "}
+                    {[SITE.contacts.city, SITE.contacts.address].filter(Boolean).join(", ")}
                   </div>
-                  <div className="dc-contact-row">
-                    <span className="dc-contact-ic">✉️</span>{" "}
-                    dogcare8888@gmail.com
-                  </div>
-                  <div className="dc-contact-row">
-                    <span className="dc-contact-ic">📍</span> Івано-Франківськ,
-                    вул. Молодіжна 40
-                  </div>
-                  <div className="dc-contact-row">
-                    <span className="dc-contact-ic">⏰</span> Пн–Нд · 8:00 —
-                    21:00
-                  </div>
+                  {SITE.contacts.school.hours && (
+                    <div className="dc-contact-row">
+                      <span className="dc-contact-ic">⏰</span> {SITE.contacts.school.hours}
+                    </div>
+                  )}
                 </div>
                 <form className="dc-form" onSubmit={submit}>
                   <div className="dc-form-row">
@@ -6236,10 +6240,14 @@
                 <div>
                   <h4>Контакти</h4>
                   <ul>
-                    <li><a href="tel:+380661308884">+380 (66) 130 8884</a></li>
-                    <li><a href="mailto:dogcare8888@gmail.com">dogcare8888@gmail.com</a></li>
-                    <li>вул. Молодіжна 40</li>
-                    <li>Івано-Франківськ, Україна</li>
+                    {SITE.contacts.school.phone && (
+                      <li><a href={DCContent.link("tel", SITE.contacts.school.phone)}>{SITE.contacts.school.phone}</a></li>
+                    )}
+                    {SITE.contacts.email && (
+                      <li><a href={DCContent.link("mailto", SITE.contacts.email)}>{SITE.contacts.email}</a></li>
+                    )}
+                    <li>{SITE.contacts.address}</li>
+                    <li>{[SITE.contacts.city, SITE.contacts.country].filter(Boolean).join(", ")}</li>
                   </ul>
                 </div>
               </div>

@@ -33,6 +33,10 @@
     return el;
   }
 
+  // like el.replaceChildren(), but skips null/false (optional buttons)
+  function replaceKids(el, ...kids) {
+    el.replaceChildren(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
+  }
   const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
   // Repeater items stay open across re-renders (keyed by the item object itself)
   const openItems = new WeakSet();
@@ -84,9 +88,14 @@
       ctx.onChange();
     });
     inp.addEventListener("blur", () => {
-      if (f.type !== "number" && typeof obj[f.key] === "string" && obj[f.key] !== obj[f.key].trim()) {
-        obj[f.key] = obj[f.key].trim();
-        inp.value = obj[f.key];
+      if (f.type === "number" || typeof obj[f.key] !== "string") return;
+      let v = obj[f.key].trim();
+      // "instagram.com/x" → "https://instagram.com/x" (otherwise it would be a relative link)
+      if (f.type === "url" && /^[\w-]+(\.[\w-]+)+(\/|$)/.test(v) && !/\.html?($|[?#])/i.test(v)) v = "https://" + v;
+      if (v !== obj[f.key]) {
+        obj[f.key] = v;
+        inp.value = v;
+        check();
         ctx.onChange();
       }
     });
@@ -166,7 +175,7 @@
     const box = h("div", { class: "ff-list" });
     const render = () => {
       const arr = obj[f.key];
-      box.replaceChildren(
+      replaceKids(box, 
         ...arr.map((v, i) => {
           const inp = h("input", {
             class: "ff-input",
@@ -296,7 +305,7 @@
         });
         return h("div", { class: "ff-rep-item" + (isOpen ? " open" : "") }, head, body);
       });
-      box.replaceChildren(
+      replaceKids(box, 
         ...items,
         f.max && arr.length >= f.max
           ? null

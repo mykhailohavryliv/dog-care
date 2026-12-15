@@ -454,10 +454,22 @@
     document.body.classList.toggle("cms-busy", on);
   }
 
-  function docStatus(key) {
-    if (dirtyKeys().includes(key)) return { cls: "dirty", text: "Є незбережені зміни" };
+  const at = (obj, path) => (path ? path.split(".") : []).reduce((o, k) => (o == null ? undefined : o[k]), obj);
+
+  // Status of the part of a doc a section edits: path ("" = whole doc), optionally only some keys
+  function docStatus(key, path, keys) {
+    const part = (obj) => {
+      const v = at(obj, path);
+      if (!keys || !v || typeof v !== "object") return v;
+      const o = {};
+      keys.forEach((k) => (o[k] = v[k]));
+      return o;
+    };
+    const work = part(Store.work[key]);
+    if (json(work) !== json(part(JSON.parse(Store.base[key])))) return { cls: "dirty", text: "Є незбережені зміни" };
     const d = Store.draft[key];
-    if (d) return { cls: "draft", text: "Чернетка · " + [d.savedBy, fmtTime(d.updatedAt)].filter(Boolean).join(", ") };
+    if (d && json(work) !== json(part(JSON.parse(Store.pubMerged[key]))))
+      return { cls: "draft", text: "Чернетка · " + [d.savedBy, fmtTime(d.updatedAt)].filter(Boolean).join(", ") };
     const p = Store.pub[key];
     return { cls: "pub", text: p && p.updatedAt ? "Опубліковано · " + fmtTime(p.updatedAt) : "Стандартний вміст" };
   }
@@ -482,7 +494,7 @@
       b.dataset.mark = mark;
     });
     document.querySelectorAll(".cms-chip[data-doc]").forEach((c) => {
-      const st = docStatus(c.dataset.doc);
+      const st = docStatus(c.dataset.doc, c.dataset.path || "", c.dataset.keys ? c.dataset.keys.split(",") : null);
       c.className = "cms-chip " + st.cls;
       c.textContent = st.text;
     });
@@ -502,12 +514,18 @@
       body.dataset.filled = "1";
       if (sec.custom) return body.appendChild(sec.custom());
       const isRoot = !!sec.root;
-      const obj = isRoot ? Store.work : Store.work[sec.doc];
+      // sec.path: the section edits one part of an object doc ("hero", "school"…)
+      const prefix = sec.path ? sec.path.split(".") : [];
+      let obj = isRoot ? Store.work : Store.work[sec.doc];
+      prefix.forEach((p) => {
+        if (!obj[p] || typeof obj[p] !== "object") obj[p] = {};
+        obj = obj[p];
+      });
       const ctx = {
         onChange: onDocChange,
         uploadImage,
         readOnly: Store.readOnly,
-        defaultAt: (path) => defaultAt(sec.doc, path, isRoot),
+        defaultAt: (path) => defaultAt(sec.doc, prefix.concat(path), isRoot),
       };
       body.appendChild(renderFields(sec.fields, obj, ctx, []));
     };
@@ -540,10 +558,22 @@
       },
       single ? null : h("span", { class: "cms-caret", text: isOpen ? "▾" : "▸" }),
       h("div", { class: "cms-sec-text" }, h("div", { class: "cms-sec-title", text: sec.title }), sec.desc ? h("div", { class: "cms-sec-desc", text: sec.desc }) : null),
-      sec.doc ? h("span", { class: "cms-chip", "data-doc": sec.doc }) : null,
+      sec.doc ? h("span", { class: "cms-chip", "data-doc": sec.doc, "data-path": sec.path || "", "data-keys": sectionKeys(sec) }) : null,
       sec.preview ? h("a", { class: "cms-sec-link", href: sec.preview, target: "_blank", rel: "noopener", title: "Переглянути на сайті з чернетками", text: "👁" }) : null,
     );
     return h("section", { class: "cms-sec" + (single ? " single" : "") }, head, body);
+  }
+
+  // Sections that edit the root of an object doc alongside other sections: track only their own keys
+  function sectionKeys(sec) {
+    if (sec.root || sec.path || !sec.fields) return null;
+    const tab = TABS.find((t) => t.sections && t.sections.includes(sec));
+    const shared = tab && tab.sections.some((o) => o !== sec && o.doc === sec.doc);
+    if (!shared) return null;
+    const keys = [];
+    const walk = (fs) => fs.forEach((f) => (f.type === "inline" ? walk(f.fields) : f.key && keys.push(f.key)));
+    walk(sec.fields);
+    return keys.join(",");
   }
 
   function renderTab(id, keepScroll) {
@@ -885,18 +915,55 @@
       ],
     },
     {
-      id: "socials",
-      label: "🔗 Соцмережі",
-      title: "Соцмережі",
-      desc: "Іконки соцмереж у футері головної",
+      id: "contacts",
+      label: "📞 Контакти",
+      title: "Контакти і соцмережі",
+      desc: "Одні дані для обох сторінок: форма заявки й футер головної, CTA і футер грумінгу",
       page: "index.html",
       sections: [
         {
-          title: "Посилання",
+          id: "address",
+          title: "Адреса і email",
+          doc: "contacts",
+          preview: "index.html?preview=1#contact",
+          fields: [
+            { key: "address", label: "Адреса", half: true, placeholder: "вул. Молодіжна 40" },
+            { key: "city", label: "Місто", half: true },
+            { key: "country", label: "Країна", half: true, hint: "У футері головної: «Місто, Країна»." },
+            { key: "email", type: "email", label: "Email", half: true },
+            { key: "mapUrl", type: "url", label: "Посилання на мапу", hint: "Необов'язково. Якщо порожнє, посилання на Google Maps складається з адреси й міста." },
+          ],
+        },
+        {
+          id: "school",
+          title: "Школа (головна сторінка)",
+          doc: "contacts",
+          path: "school",
+          preview: "index.html?preview=1#contact",
+          fields: [
+            { key: "phone", type: "phone", label: "Телефон", half: true, placeholder: "+380 (66) 130 8884" },
+            { key: "hours", label: "Години роботи", half: true, placeholder: "Пн–Нд · 8:00 — 21:00" },
+          ],
+        },
+        {
+          id: "grooming",
+          title: "Грумінг (сторінка грумінгу)",
+          doc: "contacts",
+          path: "grooming",
+          preview: "grooming.html?preview=1#контакти",
+          fields: [
+            { key: "phones", type: "list", label: "Телефони", max: 2, addLabel: "Додати телефон", placeholder: "+380 66 723 51 02" },
+            { key: "instagram", label: "Instagram грумінгу", placeholder: "dog_care_grooming_if", hint: "Ім'я акаунта без @ (або повне посилання)." },
+          ],
+        },
+        {
+          id: "socials",
+          title: "Соцмережі",
+          desc: "Іконки у футері головної; Viber і Telegram — також у футері грумінгу",
           doc: "socials",
           preview: "index.html?preview=1#contact",
           fields: [
-            { key: "instagram", type: "url", label: "Instagram", placeholder: "https://instagram.com/…" },
+            { key: "instagram", type: "url", label: "Instagram школи", placeholder: "https://instagram.com/…" },
             { key: "youtube", type: "url", label: "YouTube", placeholder: "https://youtube.com/@…" },
             { key: "tiktok", type: "url", label: "TikTok", placeholder: "https://tiktok.com/@…" },
             { key: "telegram", type: "url", label: "Telegram", placeholder: "https://t.me/… або @username" },
@@ -923,7 +990,10 @@
         if (tg && !/^https?:/i.test(tg)) s.telegram = "https://t.me/" + tg.replace(/^@/, "");
       },
     },
-    contacts: { page: "index.html" },
+    contacts: {
+      page: "index.html",
+      sectionLabels: { address: "адреса", city: "місто", country: "країна", email: "email", mapUrl: "мапа", school: "контакти школи", grooming: "контакти грумінгу" },
+    },
     home: { page: "index.html" },
     grooming_page: { page: "grooming.html" },
   };

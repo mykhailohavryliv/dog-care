@@ -490,7 +490,22 @@
 
   // Page-level texts/images. Filled section by section; an absent field always falls back
   // to these, so the site looks the same until an admin publishes a change.
-  const CONTACTS = {};
+  // Shared by both pages. School = index.html, grooming = grooming.html.
+  const CONTACTS = {
+    address: "вул. Молодіжна 40",
+    city: "Івано-Франківськ",
+    country: "Україна",
+    mapUrl: "", // empty → Google Maps search for address + city
+    email: "dogcare8888@gmail.com",
+    school: {
+      phone: "+380 (66) 130 8884",
+      hours: "Пн–Нд · 8:00 — 21:00",
+    },
+    grooming: {
+      phones: ["+380 66 723 51 02", "+380 98 901 39 88"],
+      instagram: "dog_care_grooming_if",
+    },
+  };
   const HOME = {};
   const GROOMING_PAGE = {};
 
@@ -732,6 +747,116 @@
     return p ? "tel:" + p : "";
   }
 
+  // Link formats for values typed in admin (phone numbers, handles…)
+  const LINK_FMT = {
+    tel: telHref,
+    mailto: (v) => (v ? "mailto:" + String(v).trim() : ""),
+    instagram: (v) => {
+      v = String(v || "").trim();
+      if (!v) return "";
+      return /^https?:/i.test(v) ? v : "https://www.instagram.com/" + v.replace(/^@/, "");
+    },
+    viber: (v) => (v ? "viber://chat?number=" + encodeURIComponent(String(v).replace(/[^\d+]/g, "")) : ""),
+  };
+  function link(fmt, v) {
+    return safeUrl(fmt && LINK_FMT[fmt] ? LINK_FMT[fmt](v) : v);
+  }
+  function mapHref(c) {
+    return safeUrl(c.mapUrl) || "https://maps.google.com/?q=" + encodeURIComponent([c.address, c.city].filter(Boolean).join(", "));
+  }
+  // Instagram handle without @ (accepts a full URL too)
+  function igHandle(v) {
+    return String(v || "")
+      .trim()
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+      .replace(/^@/, "")
+      .replace(/\/.*$/, "");
+  }
+
+  // ── Binding into static HTML (grooming.html) ──
+  // data-dc="path"          → textContent         data-dc-rich="path" → *accent* markup
+  // data-dc-tpl="a {path}"  → textContent from a template with {path} placeholders
+  // data-dc-href="path"     → href (data-dc-fmt="tel|mailto|instagram|viber" formats the value)
+  // data-dc-src / data-dc-alt / data-dc-bg="path"   → src / alt / background-image
+  // data-dc-hide="path"     → hidden when the value is empty
+  // data-dc-list="path"     → repeat the first child element per item; inside it paths that start
+  //                           with "." are relative to the item ("." = the item itself)
+  // Paths are dotted: "contacts.grooming.phones", "grooming_page.hero.title".
+  const listTemplates = new WeakMap();
+
+  function getPath(data, path, item) {
+    if (path === ".") return item;
+    let cur = path[0] === "." ? item : data;
+    const parts = (path[0] === "." ? path.slice(1) : path).split(".").filter(Boolean);
+    for (const p of parts) {
+      if (cur == null) return undefined;
+      cur = cur[p];
+    }
+    return cur;
+  }
+  const PATH_ATTRS = ["data-dc", "data-dc-rich", "data-dc-tpl", "data-dc-href", "data-dc-src", "data-dc-alt", "data-dc-bg", "data-dc-hide"];
+
+  function bindEl(el, data, item) {
+    const val = (attr) => getPath(data, el.getAttribute(attr), item);
+    const str = (v) => (v == null ? "" : String(v));
+    if (el.hasAttribute("data-dc")) el.textContent = str(val("data-dc"));
+    if (el.hasAttribute("data-dc-rich")) el.innerHTML = richHtml(val("data-dc-rich"), el.getAttribute("data-dc-em-class"));
+    if (el.hasAttribute("data-dc-tpl"))
+      el.textContent = el.getAttribute("data-dc-tpl").replace(/\{([^}]+)\}/g, (m, p) => {
+        const v = getPath(data, p, item);
+        return p.endsWith("instagram") ? igHandle(v) : str(v);
+      });
+    if (el.hasAttribute("data-dc-href")) {
+      const fmt = el.getAttribute("data-dc-fmt");
+      const v = val("data-dc-href");
+      el.setAttribute("href", fmt === "map" ? mapHref(v || {}) : link(fmt, v) || "#");
+    }
+    if (el.hasAttribute("data-dc-src")) {
+      const v = str(val("data-dc-src"));
+      if (v) el.setAttribute("src", v);
+    }
+    if (el.hasAttribute("data-dc-alt")) el.setAttribute("alt", str(val("data-dc-alt")));
+    if (el.hasAttribute("data-dc-bg")) {
+      const v = str(val("data-dc-bg"));
+      if (v) el.style.backgroundImage = 'url("' + v.replace(/["\\]/g, "") + '")';
+    }
+    if (el.hasAttribute("data-dc-hide")) {
+      const v = val("data-dc-hide");
+      el.hidden = v == null || v === "" || (Array.isArray(v) && !v.length);
+    }
+  }
+
+  function bind(root, data, item) {
+    // lists first (their clones are bound with the item), skipping nested lists' own subtrees
+    const lists = [...root.querySelectorAll("[data-dc-list]")].filter(
+      (l) => !l.parentElement.closest("[data-dc-list]") || l.parentElement.closest("[data-dc-list]") === root,
+    );
+    lists.forEach((l) => {
+      if (!listTemplates.has(l)) {
+        const tpl = l.firstElementChild;
+        if (!tpl) return;
+        listTemplates.set(l, tpl.cloneNode(true));
+      }
+      const arr = getPath(data, l.getAttribute("data-dc-list"), item);
+      if (!Array.isArray(arr)) return;
+      const tpl = listTemplates.get(l);
+      l.replaceChildren(
+        ...arr.map((it) => {
+          const c = tpl.cloneNode(true);
+          bind(c, data, it);
+          return c;
+        }),
+      );
+    });
+    const sel = PATH_ATTRS.map((a) => "[" + a + "]").join(",");
+    const els = [...(root.matches && root.matches(sel) ? [root] : []), ...root.querySelectorAll(sel)];
+    els.forEach((el) => {
+      const owner = el.closest("[data-dc-list]");
+      if (owner && owner !== root && root.contains(owner) && owner !== el) return; // bound with its item
+      bindEl(el, data, item);
+    });
+  }
+
   // ── Loading on the public pages ──
   // load(keys) → { data, ready }:
   //   data  — merged content from the localStorage cache (or defaults), available immediately;
@@ -903,5 +1028,9 @@
     richHtml,
     safeUrl,
     telHref,
+    link,
+    mapHref,
+    igHandle,
+    bind,
   };
 })();

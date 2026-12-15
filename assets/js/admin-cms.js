@@ -61,12 +61,29 @@
     const pubMerged = DCContent.mergeDoc(key, Store.pub[key].value, Store.pub[key].schema);
     Store.pubMerged[key] = json(pubMerged);
     Store.work[key] = d ? DCContent.mergeDoc(key, d.value, d.schema) : pubMerged;
+    // Until a gallery is published the site reads the old grm_photos collection: start the list from it.
+    // It counts as loaded state (not an edit), so nothing is saved until the admin changes something.
+    if (key === "grooming_page" && !Array.isArray(Store.work[key].gallery) && Store.legacyGallery)
+      Store.work[key].gallery = JSON.parse(json(Store.legacyGallery));
     Store.base[key] = json(Store.work[key]);
+  }
+
+  // grm_photos → [{url, path, alt}] in the page's order; null if it can't be read (the list then stays
+  // locked, so a publish can't replace the live photos with an empty list)
+  async function loadLegacyGallery() {
+    try {
+      const snap = await db().collection("grm_photos").orderBy("createdAt").get();
+      return snap.docs.map((d) => ({ url: d.data().url || "", path: d.data().path || "", alt: "" })).filter((p) => p.url);
+    } catch (e) {
+      console.warn("grm_photos read failed", e);
+      return null;
+    }
   }
 
   async function load() {
     // Published docs are public; drafts need an admin and the new rules.
     let pubSnaps;
+    Store.legacyGallery = await loadLegacyGallery();
     try {
       pubSnaps = await Promise.all(KEYS.map((k) => pubCol().doc(k).get()));
     } catch (e) {
@@ -747,6 +764,11 @@
     { key: "href", type: "url", label: "Посилання", half: true, placeholder: "#services або https://…", hint: "#services, #team, #pricing, #contact — секції головної; grooming.html — грумінг." },
   ];
 
+  const GRM_FOOTER_LINK = [
+    { key: "label", label: "Текст", half: true },
+    { key: "href", type: "url", label: "Посилання", half: true, placeholder: "#послуги або https://…", hint: "#послуги, #процес, #галерея, #faq, #контакти — секції грумінгу; index.html — головна." },
+  ];
+
   const GRM_ROW = [
     { key: "name", label: "Порода / послуга", half: true },
     { key: "price", label: "Ціна", half: true, placeholder: "800 ₴" },
@@ -1203,11 +1225,23 @@
       id: "grooming",
       label: "✂️ Грумінг",
       title: "Сторінка грумінгу",
-      desc: "grooming.html",
+      desc: "Тексти, фото, ціни й галерея grooming.html",
       page: "grooming.html",
       sections: [
         {
           id: "hero",
+          title: "Hero: заголовок і кнопки",
+          doc: "grooming_page",
+          path: "hero",
+          preview: "grooming.html?preview=1",
+          fields: [
+            { key: "title", type: "title", label: "Заголовок" },
+            { key: "ctaPrimary", label: "Головна кнопка", half: true, hint: "Відкриває форму запису." },
+            { key: "ctaSecondary", label: "Друга кнопка", half: true, hint: "Веде до прайсу." },
+          ],
+        },
+        {
+          id: "hero-meta",
           title: "Hero: підзаголовок і статистика",
           doc: "grooming_meta",
           preview: "grooming.html?preview=1",
@@ -1229,10 +1263,78 @@
           ],
         },
         {
-          id: "gallery",
-          title: "Галерея фото",
-          desc: "Фото з'являються на сторінці одразу після додавання (без чернетки)",
-          custom: () => window.renderGallerySection(),
+          id: "bento",
+          title: "Чому Dog Care (картки з фото «до / після»)",
+          doc: "grooming_page",
+          path: "bento",
+          preview: "grooming.html?preview=1",
+          fields: [
+            { key: "eyebrow", label: "Надзаголовок", half: true },
+            { key: "title", type: "title", label: "Заголовок" },
+            { key: "breedsTitle", label: "Підпис великої картки", half: true },
+            { key: "breedsImg", type: "image", label: "Фото великої картки", aspect: "3 / 4" },
+            { key: "beforeImg", type: "image", label: "Фото «до»", aspect: "4 / 3", hint: "Фото «до» і «після» мають бути однакового розміру й кадру — повзунок накладає їх одне на одне." },
+            { key: "beforeLabel", label: "Мітка «до»", half: true },
+            { key: "beforeAlt", label: "Опис фото «до» (alt)", half: true },
+            { key: "afterImg", type: "image", label: "Фото «після»", aspect: "4 / 3" },
+            { key: "afterLabel", label: "Мітка «після»", half: true },
+            { key: "afterAlt", label: "Опис фото «після» (alt)", half: true },
+            {
+              key: "stats",
+              type: "repeater",
+              label: "Статистика",
+              max: 3,
+              itemLabel: "Показник",
+              summary: (s) => [s.num, s.label].filter(Boolean).join(" "),
+              newItem: () => ({ num: "", label: "" }),
+              fields: [
+                { key: "num", label: "Число", half: true },
+                { key: "label", label: "Підпис", half: true },
+              ],
+            },
+            { key: "points", type: "list", label: "Пункти з галочками", max: 6, addLabel: "Додати пункт" },
+          ],
+        },
+        {
+          id: "rules",
+          title: "Правила перед візитом",
+          doc: "grooming_page",
+          path: "rules",
+          preview: "grooming.html?preview=1",
+          fields: [
+            { key: "title", label: "Заголовок" },
+            { key: "subtitle", label: "Підзаголовок" },
+            { key: "items", type: "list", label: "Правила", addLabel: "Додати правило", multiline: true, rows: 2 },
+            { key: "cancelTitle", label: "Заголовок блоку скасування" },
+            {
+              key: "cancel",
+              type: "repeater",
+              label: "Умови скасування",
+              max: 4,
+              itemLabel: "Умова",
+              addLabel: "Додати умову",
+              summary: (r) => [r.when, r.what].filter(Boolean).join(" — "),
+              newItem: () => ({ when: "", what: "" }),
+              fields: [
+                { key: "when", label: "Коли", half: true, placeholder: "За 24+ год" },
+                { key: "what", label: "Що", half: true, placeholder: "Безкоштовне скасування" },
+              ],
+            },
+            { key: "warning", label: "Попередження", hint: "Порожньо — не показується." },
+            { key: "footer", label: "Підпис внизу" },
+          ],
+        },
+        {
+          id: "pricing-head",
+          title: "Прайс: заголовок секції",
+          doc: "grooming_page",
+          path: "pricing",
+          preview: "grooming.html?preview=1#послуги",
+          fields: [
+            { key: "badge", label: "Бейдж", half: true },
+            { key: "title", type: "title", label: "Заголовок" },
+            { key: "desc", type: "textarea", label: "Опис", rows: 2 },
+          ],
         },
         {
           id: "prices",
@@ -1247,10 +1349,189 @@
               itemLabel: "Категорія",
               addLabel: "Додати категорію",
               summary: (c) => c.label,
-              newItem: () => ({ id: uid("grm"), label: "", desc: "", note: "", includes: [], rows: [] }),
+              newItem: () => ({ id: uid("grm"), iconKey: "full", label: "", desc: "", note: "", includes: [], rows: [] }),
               onDuplicate: (c) => (c.id = uid("grm")),
-              fields: GROOMING_FIELDS,
+              fields: [{ key: "iconKey", type: "icon", label: "Іконка", icons: DCContent.GROOMING_ICONS, defaultFrom: "id" }].concat(GROOMING_FIELDS),
             },
+          ],
+        },
+        {
+          id: "gallery",
+          title: "Галерея фото",
+          desc: "Фото, порядок і підписи публікуються разом з рештою сторінки",
+          doc: "grooming_page",
+          preview: "grooming.html?preview=1#галерея",
+          fields: [
+            {
+              key: "galleryHead",
+              type: "group",
+              label: "Заголовок",
+              fields: [
+                { key: "eyebrow", label: "Надзаголовок", half: true },
+                { key: "title", type: "title", label: "Заголовок" },
+              ],
+            },
+            {
+              type: "info",
+              text: "Не вдалося прочитати поточні фото галереї, тому редагування списку вимкнено, щоб не втратити їх. Оновіть сторінку.",
+              when: (o) => !Array.isArray(o.gallery),
+            },
+            {
+              key: "gallery",
+              type: "repeater",
+              label: "Фото",
+              hint: "Показуються перші 10. Якщо фото немає, на сайті стоять стандартні.",
+              max: 10,
+              itemLabel: "Фото",
+              addLabel: "Додати фото",
+              summary: (p) => p.alt,
+              thumb: thumb("url"),
+              newItem: () => ({ url: "", alt: "" }),
+              fields: [
+                { key: "url", type: "image", label: "Фото", aspect: "1 / 1", maxSize: 1200 },
+                { key: "alt", label: "Опис фото (alt)", placeholder: "Пудель після стрижки" },
+              ],
+              when: (o) => Array.isArray(o.gallery),
+            },
+          ],
+        },
+        {
+          id: "process",
+          title: "Як проходить сеанс",
+          doc: "grooming_page",
+          path: "process",
+          preview: "grooming.html?preview=1#процес",
+          fields: [
+            { key: "eyebrow", label: "Надзаголовок", half: true },
+            { key: "title", type: "title", label: "Заголовок" },
+            {
+              key: "steps",
+              type: "repeater",
+              label: "Кроки",
+              hint: "Рівно 5 кроків: маршрут на сторінці розрахований на 5 карток.",
+              min: 5,
+              max: 5,
+              noDuplicate: true,
+              itemLabel: "Крок",
+              summary: (s, i) => String(i + 1).padStart(2, "0") + " " + (s.title || ""),
+              newItem: () => ({ title: "", text: "" }),
+              fields: [
+                { key: "title", label: "Назва" },
+                { key: "text", type: "textarea", label: "Опис", rows: 3 },
+              ],
+            },
+          ],
+        },
+        {
+          id: "groomer",
+          title: "Грумер",
+          doc: "grooming_page",
+          path: "groomer",
+          preview: "grooming.html?preview=1#grumer",
+          fields: [
+            { key: "eyebrow", label: "Надзаголовок", half: true },
+            { key: "badge", label: "Бейдж на фото", half: true },
+            { key: "title", type: "title", label: "Заголовок" },
+            { key: "paragraphs", type: "list", label: "Абзаци", addLabel: "Додати абзац", multiline: true, rows: 4, hint: "*слово* — виділення, **слово** — жирний." },
+            { key: "photo", type: "image", label: "Фото", aspect: "3 / 4", maxSize: 1000 },
+            { key: "photoAlt", label: "Опис фото (alt)" },
+          ],
+        },
+        {
+          id: "faq",
+          title: "Часті запитання",
+          doc: "grooming_page",
+          path: "faq",
+          preview: "grooming.html?preview=1#faq",
+          fields: [
+            { key: "eyebrow", label: "Надзаголовок", half: true },
+            { key: "title", type: "title", label: "Заголовок" },
+            {
+              key: "items",
+              type: "repeater",
+              label: "Запитання",
+              itemLabel: "Запитання",
+              addLabel: "Додати запитання",
+              summary: (q) => q.q,
+              newItem: () => ({ q: "", a: "" }),
+              fields: [
+                { key: "q", label: "Запитання" },
+                { key: "a", type: "textarea", label: "Відповідь", rows: 4 },
+              ],
+            },
+          ],
+        },
+        {
+          id: "cta",
+          title: "Заклик на фото над футером",
+          desc: "Телефони, Instagram і адреса — у вкладці «Контакти»",
+          doc: "grooming_page",
+          path: "cta",
+          preview: "grooming.html?preview=1#контакти",
+          fields: [
+            { key: "title", type: "title", label: "Заголовок" },
+            { key: "button", label: "Кнопка запису", half: true },
+            { key: "instagramButton", label: "Кнопка Instagram", half: true },
+          ],
+        },
+        {
+          id: "footer",
+          title: "Футер",
+          doc: "grooming_page",
+          path: "footer",
+          preview: "grooming.html?preview=1#контакти",
+          fields: [
+            { key: "desc", type: "textarea", label: "Опис під логотипом", rows: 2 },
+            {
+              key: "cols",
+              type: "repeater",
+              label: "Колонки посилань",
+              max: 2,
+              itemLabel: "Колонка",
+              addLabel: "Додати колонку",
+              summary: (c) => c.title,
+              newItem: () => ({ title: "", links: [] }),
+              fields: [
+                { key: "title", label: "Заголовок колонки" },
+                {
+                  key: "links",
+                  type: "repeater",
+                  label: "Посилання",
+                  itemLabel: "Посилання",
+                  addLabel: "Додати посилання",
+                  summary: (l) => l.label,
+                  newItem: () => ({ label: "", href: "#послуги" }),
+                  fields: GRM_FOOTER_LINK,
+                },
+              ],
+            },
+            { key: "contactsTitle", label: "Заголовок колонки контактів", half: true },
+            { key: "copyright", label: "Копірайт", half: true },
+            {
+              key: "legal",
+              type: "repeater",
+              label: "Посилання внизу",
+              itemLabel: "Посилання",
+              addLabel: "Додати посилання",
+              summary: (l) => l.label,
+              newItem: () => ({ label: "", href: "#" }),
+              fields: GRM_FOOTER_LINK,
+            },
+          ],
+        },
+        {
+          id: "booking",
+          title: "Форма запису на грумінг",
+          doc: "grooming_page",
+          path: "booking",
+          preview: "grooming.html?preview=1",
+          fields: [
+            { key: "title", label: "Заголовок", half: true },
+            { key: "submit", label: "Кнопка відправки", half: true },
+            { key: "subtitle", label: "Підзаголовок" },
+            { key: "services", type: "list", label: "Послуги у списку", addLabel: "Додати послугу" },
+            { key: "successTitle", label: "Заголовок після відправки", half: true },
+            { key: "successText", label: "Текст після відправки", half: true },
           ],
         },
       ],
@@ -1360,7 +1641,27 @@
         });
       },
     },
-    grooming_page: { page: "grooming.html" },
+    grooming_page: {
+      page: "grooming.html",
+      sectionLabels: {
+        hero: "hero",
+        bento: "чому Dog Care",
+        rules: "правила",
+        pricing: "заголовок прайсу",
+        galleryHead: "заголовок галереї",
+        gallery: "фото галереї",
+        process: "як проходить сеанс",
+        groomer: "грумер",
+        faq: "FAQ",
+        cta: "заклик",
+        footer: "футер",
+        booking: "форма запису",
+      },
+      beforeSave: (s) => {
+        // an empty photo slot would show as a broken card
+        if (Array.isArray(s.gallery)) s.gallery = s.gallery.filter((p) => p && p.url);
+      },
+    },
   };
 
   window.DCAdmin = { start, Store, saveAll, discardChanges, openPublish, publishSelected, toast, uploadToCloudinary, resizeToJpeg, refreshChrome };

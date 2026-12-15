@@ -1030,6 +1030,9 @@
         padding: 0 40px;
       }
       /* Header */
+      .gp-head em.gp-em {
+        color: rgba(26, 24, 20, 0.38);
+      }
       .gp-head {
         text-align: center;
         position: relative;
@@ -3854,7 +3857,7 @@
             </svg>
             <div class="dc-hero-content">
               <div>
-                <h1 class="dc-h1 reveal" style="--reveal-i: 1">
+                <h1 class="dc-h1 reveal" style="--reveal-i: 1" data-dc-rich="grooming_page.hero.title">
                   DOG CARE — перша прозора територія <em>грумінгу</em>
                 </h1>
                 <p
@@ -3873,7 +3876,7 @@
                     "
                     class="dc-btn dc-btn-primary"
                   >
-                    Записатись
+                    <span data-dc="grooming_page.hero.ctaPrimary">Записатись</span>
                     <span class="dc-btn-arrow">
                       <svg
                         width="14"
@@ -3891,7 +3894,7 @@
                       </svg>
                     </span>
                   </a>
-                  <a href="#послуги" class="dc-btn dc-btn-light"
+                  <a href="#послуги" class="dc-btn dc-btn-light" data-dc="grooming_page.hero.ctaSecondary"
                     >Переглянути ціни</a
                   >
                 </div>
@@ -3924,8 +3927,8 @@
         <div class="dc-wrap">
           <div class="dc-section-head dc-section-head--center">
             <div>
-              <span class="bento-pill scrub-rise">Чому нас обирають</span>
-              <h2 class="dc-h2 scrub-rise" style="margin-top: 14px">
+              <span class="bento-pill scrub-rise" data-dc="grooming_page.bento.eyebrow">Чому нас обирають</span>
+              <h2 class="dc-h2 scrub-rise" style="margin-top: 14px" data-dc-rich="grooming_page.bento.title">
                 Чому Dog Care — <em>це більше, ніж грумінг</em>
               </h2>
             </div>
@@ -3938,6 +3941,7 @@
                 <div
                   class="bento-media"
                   style="background-image: url(&quot;assets/images/бенто.png&quot;)"
+                  data-dc-bg="grooming_page.bento.breedsImg"
                 ></div>
                 <div class="bento-blur" aria-hidden="true"></div>
                 <span class="bento-icon"
@@ -3948,7 +3952,7 @@
                     height="26"
                     style="display: block"
                 /></span>
-                <h3 class="bento-title">Всі породи</h3>
+                <h3 class="bento-title" data-dc="grooming_page.bento.breedsTitle">Всі породи</h3>
               </article>
             </div>
 
@@ -3960,17 +3964,21 @@
                     class="ba-img"
                     src="assets/images/dog-clean.png"
                     alt="Чистий доглянутий пес — після грумінгу"
+                    data-dc-src="grooming_page.bento.afterImg"
+                    data-dc-alt="grooming_page.bento.afterAlt"
                     draggable="false"
                   />
-                  <span class="ba-label ba-label-after">Після</span>
+                  <span class="ba-label ba-label-after" data-dc="grooming_page.bento.afterLabel">Після</span>
                   <div class="ba-before">
                     <img
                       class="ba-img"
                       src="assets/images/dog-dirty.png"
                       alt="Брудний пес — до грумінгу"
+                      data-dc-src="grooming_page.bento.beforeImg"
+                      data-dc-alt="grooming_page.bento.beforeAlt"
                       draggable="false"
                     />
-                    <span class="ba-label ba-label-before">До</span>
+                    <span class="ba-label ba-label-before" data-dc="grooming_page.bento.beforeLabel">До</span>
                   </div>
                   <div class="ba-handle">
                     <span class="ba-line"></span>
@@ -4008,17 +4016,17 @@
             <!-- Праворуч знизу: об'єднана картка (статистика + чеклист) -->
             <div class="bento-cell b-combined" data-dir="bottom">
               <article class="bento-card">
-                <div class="combined-stats">
+                <div class="combined-stats" data-dc-list="grooming_page.bento.stats">
                   <div class="bento-stat">
-                    <div class="bento-stat-num">5+</div>
-                    <div class="bento-stat-label">років досвіду</div>
+                    <div class="bento-stat-num" data-dc=".num">5+</div>
+                    <div class="bento-stat-label" data-dc=".label">років досвіду</div>
                   </div>
                   <div class="bento-stat">
                     <div class="bento-stat-num">500+</div>
                     <div class="bento-stat-label">щасливих хвостиків</div>
                   </div>
                 </div>
-                <ul class="combined-list">
+                <ul class="combined-list" data-dc-list="grooming_page.bento.points">
                   <li>
                     <svg
                       class="combined-chk"
@@ -4031,7 +4039,7 @@
                     >
                       <circle cx="12" cy="12" r="9" />
                       <path d="M8.5 12.5l2.5 2.5 4.5-5" /></svg
-                    >Повна прозорість
+                    ><span data-dc=".">Повна прозорість</span>
                   </li>
                   <li>
                     <svg
@@ -4087,16 +4095,16 @@
         <span class="dc-rules-glow dc-rules-glow-1" aria-hidden="true"></span>
         <span class="dc-rules-glow dc-rules-glow-2" aria-hidden="true"></span>
         <div class="dc-rules-inner">
-          <h2 class="dc-rules-title scrub-rise">
+          <h2 class="dc-rules-title scrub-rise" data-dc="grooming_page.rules.title">
             Що важливо знати перед візитом
           </h2>
-          <p class="dc-rules-sub scrub-rise">
+          <p class="dc-rules-sub scrub-rise" data-dc="grooming_page.rules.subtitle">
             Кілька простих правил — щоб візит пройшов спокійно й приємно
           </p>
 
           <div class="rules-card scrub-rise">
-            <ol class="rules-list">
-              <li>Приймаємо лише вакцинованих тварин.</li>
+            <ol class="rules-list" data-dc-list="grooming_page.rules.items">
+              <li data-dc=".">Приймаємо лише вакцинованих тварин.</li>
               <li>
                 При запізненні на 15+ хв майстер надає послугу на час, що
                 залишився.
@@ -4119,10 +4127,10 @@
           </div>
 
           <div class="rules-card scrub-rise">
-            <h3 class="rules-cancel-title">Правила скасування</h3>
-            <div class="rules-cancel-grid">
+            <h3 class="rules-cancel-title" data-dc="grooming_page.rules.cancelTitle">Правила скасування</h3>
+            <div class="rules-cancel-grid" data-dc-list="grooming_page.rules.cancel">
               <div class="rules-cancel-item">
-                <b>За 24+ год</b><span>Безкоштовне скасування</span>
+                <b data-dc=".when">За 24+ год</b><span data-dc=".what">Безкоштовне скасування</span>
               </div>
               <div class="rules-cancel-item">
                 <b>За 3 год</b><span>50% вартості комплексу</span>
@@ -4131,12 +4139,12 @@
                 <b>Не прийшли</b><span>100% вартості комплексу</span>
               </div>
             </div>
-            <p class="rules-warning">
+            <p class="rules-warning" data-dc="grooming_page.rules.warning" data-dc-hide="grooming_page.rules.warning">
               ⚠️ При несплаті — наступний візит лише з передоплатою 100%
             </p>
           </div>
 
-          <p class="rules-footer scrub-rise">
+          <p class="rules-footer scrub-rise" data-dc="grooming_page.rules.footer">
             🐾 Дякуємо за розуміння і чекаємо ваших хвостиків!
           </p>
         </div>
@@ -4148,11 +4156,11 @@
         <div class="dc-wrap" id="grm-pricing-section-wrap">
           <div class="pkg-grid">
             <div class="pkg-left">
-              <span class="pkg-badge reveal">Прайс</span>
-              <h2 class="pkg-title scrub-rise" style="--reveal-i: 1">
+              <span class="pkg-badge reveal" data-dc="grooming_page.pricing.badge" data-dc-hide="grooming_page.pricing.badge">Прайс</span>
+              <h2 class="pkg-title scrub-rise" style="--reveal-i: 1" data-dc-rich="grooming_page.pricing.title">
                 Догляд для кожного <em>улюбленця</em>
               </h2>
-              <p class="pkg-desc reveal" style="--reveal-i: 2">
+              <p class="pkg-desc reveal" style="--reveal-i: 2" data-dc="grooming_page.pricing.desc">
                 Оберіть напрямок догляду — від гігієнічного до повного
                 комплексу. Гортайте, щоб переглянути варіанти та ціни.
               </p>
@@ -4172,8 +4180,8 @@
 
           <!-- Static title: never moves -->
           <div class="grm-scene-title">
-            <div class="dc-eyebrow-text">Наші роботи</div>
-            <h2 class="dc-h2">Галерея <em>грумінгу</em></h2>
+            <div class="dc-eyebrow-text" data-dc="grooming_page.galleryHead.eyebrow">Наші роботи</div>
+            <h2 class="dc-h2" data-dc-rich="grooming_page.galleryHead.title">Галерея <em>грумінгу</em></h2>
           </div>
 
           <!-- Lightbox -->
@@ -4225,6 +4233,7 @@
                 justify-content: center;
                 display: flex;
               "
+              data-dc="grooming_page.process.eyebrow"
             >
               Покроково
             </div>
@@ -4236,8 +4245,10 @@
                 margin: 10px auto 0;
                 text-align: center;
               "
+              data-dc-rich="grooming_page.process.title"
+              data-dc-em-class="gp-em"
             >
-              Як проходить <em style="color: rgba(26, 24, 20, 0.38)">сеанс</em>
+              Як проходить <em class="gp-em">сеанс</em>
             </h2>
           </div>
 
@@ -4288,8 +4299,8 @@
             <article class="gp-card gp-c1">
               <span class="gp-num">01</span>
               <div class="gp-card-body">
-                <h3 class="gp-title">Запис онлайн або по телефону</h3>
-                <p class="gp-body">
+                <h3 class="gp-title" data-dc="grooming_page.process.steps.0.title">Запис онлайн або по телефону</h3>
+                <p class="gp-body" data-dc="grooming_page.process.steps.0.text">
                   Обираєте зручний час, вказуєте породу та бажані послуги.
                   Підтверджуємо запис протягом кількох хвилин.
                 </p>
@@ -4299,8 +4310,8 @@
             <article class="gp-card gp-c2">
               <span class="gp-num">02</span>
               <div class="gp-card-body">
-                <h3 class="gp-title">Приймання та огляд</h3>
-                <p class="gp-body">
+                <h3 class="gp-title" data-dc="grooming_page.process.steps.1.title">Приймання та огляд</h3>
+                <p class="gp-body" data-dc="grooming_page.process.steps.1.text">
                   Майстер оглядає стан шерсті, шкіри та кігтів. Уточнює
                   побажання щодо стрижки і фінального вигляду.
                 </p>
@@ -4310,8 +4321,8 @@
             <article class="gp-card gp-c3">
               <span class="gp-num">03</span>
               <div class="gp-card-body">
-                <h3 class="gp-title">Купання та догляд</h3>
-                <p class="gp-body">
+                <h3 class="gp-title" data-dc="grooming_page.process.steps.2.title">Купання та догляд</h3>
+                <p class="gp-body" data-dc="grooming_page.process.steps.2.text">
                   Купаємо з профшампунем і кондиціонером, сушимо, вичісуємо. Ви
                   можете спостерігати крізь скляні стіни.
                 </p>
@@ -4321,8 +4332,8 @@
             <article class="gp-card gp-c4">
               <span class="gp-num">04</span>
               <div class="gp-card-body">
-                <h3 class="gp-title">Стрижка та фінішний догляд</h3>
-                <p class="gp-body">
+                <h3 class="gp-title" data-dc="grooming_page.process.steps.3.title">Стрижка та фінішний догляд</h3>
+                <p class="gp-body" data-dc="grooming_page.process.steps.3.text">
                   Виконуємо вибрану стрижку, стрижемо кігті, чистимо вуха,
                   поліруємо шерсть для ідеального фінального вигляду.
                 </p>
@@ -4332,8 +4343,8 @@
             <article class="gp-card gp-c5">
               <span class="gp-num">05</span>
               <div class="gp-card-body">
-                <h3 class="gp-title">Повернення щасливим</h3>
-                <p class="gp-body">
+                <h3 class="gp-title" data-dc="grooming_page.process.steps.4.title">Повернення щасливим</h3>
+                <p class="gp-body" data-dc="grooming_page.process.steps.4.text">
                   Отримуєте доглянутого і запашного улюбленця. Майстер
                   розповість про стан шерсті та рекомендації по догляду вдома.
                 </p>
@@ -4350,12 +4361,12 @@
             <div class="gr-grid">
               <!-- Text column (left) -->
               <div class="gr-text-col">
-                <div class="dc-eyebrow-text reveal">Знайомтесь з майстром</div>
-                <h2 class="dc-h2 scrub-rise" style="--reveal-i: 1">
+                <div class="dc-eyebrow-text reveal" data-dc="grooming_page.groomer.eyebrow">Знайомтесь з майстром</div>
+                <h2 class="dc-h2 scrub-rise" style="--reveal-i: 1" data-dc-rich="grooming_page.groomer.title">
                   Мене звати Роксолана
                 </h2>
-                <div class="gr-text-body scrub-rise">
-                  <p class="gr-text">
+                <div class="gr-text-body scrub-rise" data-dc-list="grooming_page.groomer.paragraphs">
+                  <p class="gr-text" data-dc-rich=".">
                     Грумер у DOG CARE — місці, де справді люблять тварин і де я
                     знайшла свободу для творчості та ідей.
                   </p>
@@ -4387,6 +4398,8 @@
                   <img
                     src="assets/images/roxolana.jpg"
                     alt="Роксолана — грумер DOG CARE"
+                    data-dc-src="grooming_page.groomer.photo"
+                    data-dc-alt="grooming_page.groomer.photoAlt"
                     class="gr-photo-img"
                     width="400"
                     height="533"
@@ -4407,7 +4420,7 @@
                         d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
                       />
                     </svg>
-                    Грумер DOG CARE
+                    <span data-dc="grooming_page.groomer.badge">Грумер DOG CARE</span>
                   </div>
                 </div>
               </div>
@@ -4421,19 +4434,20 @@
         <div class="dc-wrap">
           <div class="dc-section-head dc-section-head--center">
             <div>
-              <div class="dc-eyebrow-text reveal">Запитання та відповіді</div>
-              <h2 class="dc-h2 scrub-rise" style="--reveal-i: 1">
+              <div class="dc-eyebrow-text reveal" data-dc="grooming_page.faq.eyebrow">Запитання та відповіді</div>
+              <h2 class="dc-h2 scrub-rise" style="--reveal-i: 1" data-dc-rich="grooming_page.faq.title">
                 Часті <em>запитання</em>
               </h2>
             </div>
           </div>
           <div
             class="dc-faq-list scrub-rise"
+            data-dc-list="grooming_page.faq.items"
             style="max-width: 800px; margin: 0 auto"
           >
             <div class="dc-faq-item" style="--reveal-i: 0">
               <button class="dc-faq-q">
-                Як часто потрібно водити собаку на грумінг?
+                <span data-dc=".q">Як часто потрібно водити собаку на грумінг?</span>
                 <span class="dc-faq-chevron">
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                     <path
@@ -4447,7 +4461,7 @@
                 </span>
               </button>
               <div class="dc-faq-a">
-                <p>
+                <p data-dc-rich=".a">
                   Для довгошерстних порід рекомендуємо кожні 6–8 тижнів. Для
                   короткошерстних — кожні 2–3 місяці або за потреби. Кішок
                   зазвичай 2–4 рази на рік. Точний графік залежить від породи та
@@ -4599,7 +4613,7 @@
           <div class="foot-photo-tint"></div>
           <!-- Desktop CTA overlaid on the photo (hidden ≤900px) -->
           <div class="foot-photo-cta">
-            <h2 class="foot-cta-h">
+            <h2 class="foot-cta-h" data-dc-rich="grooming_page.cta.title">
               Готові подарувати<br />улюбленцю турботу?
             </h2>
             <div class="foot-cta-contact">
@@ -4618,7 +4632,7 @@
             </div>
             <div class="foot-cbtns">
               <button type="button" class="foot-cta-btn" onclick="bkOpen()">
-                Записатися
+                <span data-dc="grooming_page.cta.button">Записатися</span>
                 <span class="foot-cta-arr"
                   ><svg width="16" height="16" viewBox="0 0 14 14" fill="none">
                     <path
@@ -4634,7 +4648,7 @@
                 href="https://www.instagram.com/dog_care_grooming_if" data-dc-href="contacts.grooming.instagram" data-dc-fmt="instagram" data-dc-hide="contacts.grooming.instagram"
                 target="_blank"
                 rel="noopener"
-                class="foot-cta-btn2"
+                class="foot-cta-btn2" data-dc="grooming_page.cta.instagramButton"
                 >Instagram</a
               >
             </div>
@@ -4646,7 +4660,7 @@
         <div class="foot-dark">
           <div class="dc-wrap">
             <div class="foot-cta-dark">
-              <h2 class="foot-cta-h">
+              <h2 class="foot-cta-h" data-dc-rich="grooming_page.cta.title">
                 Готові подарувати<br />улюбленцю турботу?
               </h2>
               <div class="foot-cta-contact">
@@ -4665,7 +4679,7 @@
               </div>
               <div class="foot-cbtns">
                 <button type="button" class="foot-cta-btn" onclick="bkOpen()">
-                  Записатися
+                  <span data-dc="grooming_page.cta.button">Записатися</span>
                   <span class="foot-cta-arr"
                     ><svg
                       width="16"
@@ -4686,7 +4700,7 @@
                   href="https://www.instagram.com/dog_care_grooming_if" data-dc-href="contacts.grooming.instagram" data-dc-fmt="instagram" data-dc-hide="contacts.grooming.instagram"
                   target="_blank"
                   rel="noopener"
-                  class="foot-cta-btn2"
+                  class="foot-cta-btn2" data-dc="grooming_page.cta.instagramButton"
                   >Instagram</a
                 >
               </div>
@@ -4736,7 +4750,7 @@
                   ></span>
                   <span class="foot-logo-sub">grooming</span>
                 </div>
-                <p class="foot-desc">
+                <p class="foot-desc" data-dc="grooming_page.footer.desc">
                   Грумінг-салон у самому серці міста. Прозоро, дбайливо і з
                   любов'ю до кожного улюбленця.
                 </p>
@@ -4800,20 +4814,20 @@
                 </div>
               </div>
 
-              <div class="reveal" style="--reveal-i: 1">
-                <h4 class="foot-h">Послуги</h4>
-                <ul class="foot-links">
-                  <li><a href="#послуги">Гігієнічний догляд</a></li>
+              <div class="reveal" style="--reveal-i: 1" data-dc-hide="grooming_page.footer.cols.0">
+                <h4 class="foot-h" data-dc="grooming_page.footer.cols.0.title">Послуги</h4>
+                <ul class="foot-links" data-dc-list="grooming_page.footer.cols.0.links">
+                  <li><a href="#послуги" data-dc=".label" data-dc-href=".href">Гігієнічний догляд</a></li>
                   <li><a href="#послуги">Повний комплекс</a></li>
                   <li><a href="#послуги">Грумінг котів</a></li>
                   <li><a href="#послуги">Додаткові послуги</a></li>
                 </ul>
               </div>
 
-              <div class="reveal" style="--reveal-i: 2">
-                <h4 class="foot-h">Навігація</h4>
-                <ul class="foot-links">
-                  <li><a href="index.html">Головна</a></li>
+              <div class="reveal" style="--reveal-i: 2" data-dc-hide="grooming_page.footer.cols.1">
+                <h4 class="foot-h" data-dc="grooming_page.footer.cols.1.title">Навігація</h4>
+                <ul class="foot-links" data-dc-list="grooming_page.footer.cols.1.links">
+                  <li><a href="index.html" data-dc=".label" data-dc-href=".href">Головна</a></li>
                   <li><a href="#послуги">Ціни</a></li>
                   <li><a href="#процес">Як це працює</a></li>
                   <li><a href="#галерея">Галерея</a></li>
@@ -4822,7 +4836,7 @@
               </div>
 
               <div class="reveal" style="--reveal-i: 3">
-                <h4 class="foot-h">Контакти</h4>
+                <h4 class="foot-h" data-dc="grooming_page.footer.contactsTitle">Контакти</h4>
                 <ul class="foot-links">
                   <li data-dc-hide="contacts.grooming.phones.0"><a href="tel:+380667235102" data-dc="contacts.grooming.phones.0" data-dc-href="contacts.grooming.phones.0" data-dc-fmt="tel">+380 66 723 51 02</a></li>
                   <li data-dc-hide="contacts.grooming.phones.1"><a href="tel:+380989013988" data-dc="contacts.grooming.phones.1" data-dc-href="contacts.grooming.phones.1" data-dc-fmt="tel">+380 98 901 39 88</a></li>
@@ -4845,10 +4859,11 @@
             </div>
 
             <div class="foot-bottom">
-              <div>© 2026 Dog Care grooming. All rights reserved.</div>
+              <div data-dc="grooming_page.footer.copyright">© 2026 Dog Care grooming. All rights reserved.</div>
               <div class="foot-bottom-links">
-                <a href="#">Privacy Policy</a>
-                <a href="#">Terms</a>
+                <span style="display: contents" data-dc-list="grooming_page.footer.legal"
+                  ><a href="#" data-dc=".label" data-dc-href=".href">Privacy Policy</a><a href="#">Terms</a></span
+                >
                 <a
                   href="admin.html"
                   target="_blank"
@@ -4882,8 +4897,8 @@
             />
           </svg>
         </button>
-        <h3 id="bk-title" class="bk-title">Записатися на грумінг</h3>
-        <p class="bk-subtitle">
+        <h3 id="bk-title" class="bk-title" data-dc="grooming_page.booking.title">Записатися на грумінг</h3>
+        <p class="bk-subtitle" data-dc="grooming_page.booking.subtitle">
           Заповніть форму — ми передзвонимо для підтвердження
         </p>
 
@@ -4932,8 +4947,8 @@
           <div class="bk-row">
             <div class="bk-field">
               <label for="bk-service">Послуга</label>
-              <select id="bk-service">
-                <option>Гігієнічний догляд</option>
+              <select id="bk-service" data-dc-list="grooming_page.booking.services">
+                <option data-dc=".">Гігієнічний догляд</option>
                 <option>Повний комплекс</option>
                 <option>Жорсткошерстні породи</option>
                 <option>Грумінг кішок</option>
@@ -4955,7 +4970,7 @@
           </div>
           <div id="bk-send-error" class="bk-send-error"></div>
           <button type="submit" class="dc-btn dc-btn-primary bk-submit">
-            <span id="bk-btn-text">Надіслати заявку</span>
+            <span id="bk-btn-text" data-dc="grooming_page.booking.submit">Надіслати заявку</span>
             <span class="dc-btn-arrow">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path
@@ -4972,8 +4987,8 @@
 
         <div id="bk-success" class="bk-success bk-hidden">
           <div class="bk-success-icon">✓</div>
-          <h4>Заявку отримано!</h4>
-          <p>Ми передзвонимо найближчим часом для підтвердження запису.</p>
+          <h4 data-dc="grooming_page.booking.successTitle">Заявку отримано!</h4>
+          <p data-dc="grooming_page.booking.successText">Ми передзвонимо найближчим часом для підтвердження запису.</p>
         </div>
       </div>
     </div>
@@ -5024,9 +5039,10 @@
         });
       });
 
-      /* ── FAQ accordion ── */
-      document.querySelectorAll(".dc-faq-q").forEach((btn) => {
-        btn.addEventListener("click", () => {
+      /* ── FAQ accordion (delegated: items are re-rendered from site content) ── */
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest(".dc-faq-q");
+        if (btn) {
           const item = btn.closest(".dc-faq-item");
           const opening = !item.classList.contains("open");
           item.classList.toggle("open");
@@ -5037,7 +5053,7 @@
               50,
             );
           }
-        });
+        }
       });
 
       /* ── Scroll reveal ── */
@@ -5452,13 +5468,11 @@
           extra: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
         };
 
-        const PANEL_ICONS = {
-          hygiene: `<img src="assets/icons/Гігієнічний%20догляд1.svg" alt="" width="34" height="34" style="display:block">`,
-          full: `<img src="assets/icons/Повний%20комплекс1.svg" alt="" width="34" height="34" style="display:block">`,
-          hard: `<img src="assets/icons/Жорсткошерстні%20та%20короткошерстні1.svg" alt="" width="34" height="34" style="display:block">`,
-          cats: `<img src="assets/icons/Кішки1.svg" alt="" width="34" height="34" style="display:block">`,
-          extra: `<img src="assets/icons/Додаткові%20послуги1.svg" alt="" width="34" height="34" style="display:block">`,
-        };
+        const PANEL_ICONS = {};
+        Object.keys(DCContent.GROOMING_ICONS).forEach(function (k) {
+          PANEL_ICONS[k] =
+            '<img src="' + DCContent.GROOMING_ICONS[k].src + '" alt="" width="34" height="34" style="display:block">';
+        });
 
         const INFO_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
 
@@ -5466,7 +5480,7 @@
           '<svg class="pkg-chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>';
 
         function renderCard(cat, i) {
-          var icon = PANEL_ICONS[cat.id] || PANEL_ICONS.full;
+          var icon = PANEL_ICONS[cat.iconKey] || PANEL_ICONS[cat.id] || PANEL_ICONS.full;
           var incl = (cat.includes || [])
             .map(function (x) {
               return "<li>" + PKG_CHK + esc(x) + "</li>";
@@ -5612,8 +5626,9 @@
             initPkgScroll(grm.length);
           }
 
-          /* Стрічка фотографій */
-          renderStrips();
+          /* Стрічка фотографій: the published gallery list, or the legacy grm_photos collection */
+          const gal = data.grooming_page.gallery;
+          renderStrips(Array.isArray(gal) ? gal.filter((p) => p && p.url) : null);
         }
 
         /* ── Stream Gallery: centre line → spread around title → centre line ── */
@@ -5648,24 +5663,34 @@
           ["top", 258, 185, -3, 305, +0.08, 0.42, -9],
         ];
 
-        async function renderStrips() {
+        async function renderStrips(gallery) {
           var track = document.getElementById("grm-photos-track");
           if (!track) return;
 
           var photos = [];
-          try {
-            const snap = await firebase
-              .firestore()
-              .collection("grm_photos")
-              .orderBy("createdAt")
-              .get();
-            photos = snap.docs.map(function (d) {
-              return d.data().url;
+          var alts = [];
+          if (gallery) {
+            photos = gallery.map(function (p) {
+              return p.url;
             });
-          } catch (e) {
+            alts = gallery.map(function (p) {
+              return p.alt;
+            });
+          } else {
             try {
-              photos = JSON.parse(localStorage.getItem("dc_grm_photos")) || [];
-            } catch (_) {}
+              const snap = await firebase
+                .firestore()
+                .collection("grm_photos")
+                .orderBy("createdAt")
+                .get();
+              photos = snap.docs.map(function (d) {
+                return d.data().url;
+              });
+            } catch (e) {
+              try {
+                photos = JSON.parse(localStorage.getItem("dc_grm_photos")) || [];
+              } catch (_) {}
+            }
           }
           if (!photos.length) {
             photos = ["assets/images/2.jpg", "assets/images/3.jpg", "assets/images/4.jpg", "assets/images/5.jpg", "assets/images/6.jpg", "assets/images/7.jpg"];
@@ -5704,7 +5729,7 @@
 
             var img = document.createElement("img");
             img.src = photos[i];
-            img.alt = "Грумінг фото";
+            img.alt = alts[i] || "Грумінг фото";
             img.loading = "lazy";
             card.appendChild(img);
             track.appendChild(card);
@@ -6028,6 +6053,7 @@
           var btn = document.querySelector(".bk-submit");
           var errEl = document.getElementById("bk-send-error");
           errEl.style.display = "none";
+          var btnLabel = btnText.textContent;
           btnText.textContent = "Надсилаємо…";
           btn.disabled = true;
 
@@ -6042,7 +6068,7 @@
             bkShowSuccess();
           } catch (err) {
             console.error("Telegram sendMessage error:", err);
-            btnText.textContent = "Надіслати заявку";
+            btnText.textContent = btnLabel;
             btn.disabled = false;
             errEl.textContent =
               "Не вдалося надіслати: " + (err.message || "невідома помилка");

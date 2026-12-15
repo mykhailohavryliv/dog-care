@@ -1056,6 +1056,9 @@
       .ff-icon:hover {
         border-color: #1a1814;
       }
+      .ff-icon img {
+        display: block;
+      }
       .ff-icon.on {
         background: #ffd23f;
         border-color: #1a1814;
@@ -1804,80 +1807,6 @@
           .replace(/'/g, "&#39;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;");
-      }
-
-      // ═══════════════════ GROOMING PHOTOS (Cloudinary + Firestore) ═══════════════════
-      // Gallery photos are their own collection (grm_photos) and go live immediately.
-      function renderGallerySection() {
-        const box = document.createElement("div");
-        box.innerHTML = `
-          <div style="display:flex;justify-content:flex-end;padding:0 0 12px">
-            <label class="btn-add" style="cursor:pointer;margin:0">
-              + Додати фото
-              <input type="file" accept="image/*" multiple style="display:none" onchange="grmAddPhotos(this)" />
-            </label>
-          </div>
-          <div id="grm-photo-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px"></div>`;
-        setTimeout(renderGrmPhotos);
-        return box;
-      }
-
-      async function renderGrmPhotos() {
-        const grid = document.getElementById("grm-photo-grid");
-        if (!grid) return;
-        grid.innerHTML = '<div style="grid-column:1/-1;color:var(--muted);font-size:13px">Завантаження...</div>';
-        try {
-          const snap = await firebase.firestore().collection("grm_photos").orderBy("createdAt").get();
-          if (snap.empty) {
-            grid.innerHTML = '<div style="grid-column:1/-1;color:var(--muted);font-size:13px;padding:8px 0">Фото ще немає</div>';
-            return;
-          }
-          grid.innerHTML = snap.docs.map(doc => {
-            const d = doc.data();
-            return `<div style="position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#f0f0f0">
-              <img src="${escHtml(d.url || "")}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
-              <button data-id="${escHtml(doc.id)}" onclick="deleteGrmPhoto(this.dataset.id)" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);border:none;color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;line-height:1">×</button>
-            </div>`;
-          }).join("");
-        } catch(e) {
-          grid.innerHTML = '<div style="grid-column:1/-1;color:red;font-size:13px">Помилка: ' + escHtml(e.message) + '</div>';
-        }
-      }
-
-      async function grmAddPhotos(input) {
-        const files = [...input.files];
-        if (!files.length) return;
-        toast("⏳ Завантаження фото...");
-        let uploaded = 0;
-        for (const file of files) {
-          if (file.size > 20 * 1024 * 1024) { alert("Файл " + file.name + " занадто великий"); continue; }
-          let data;
-          try {
-            data = await DCAdmin.uploadToCloudinary(await DCAdmin.resizeToJpeg(file, 1200, 0.82));
-          } catch (e) {
-            alert(e.message);
-            continue;
-          }
-          await firebase.firestore().collection("grm_photos").add({
-            url: data.secure_url,
-            path: data.public_id,
-            name: file.name,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-          uploaded++;
-        }
-        input.value = "";
-        await renderGrmPhotos();
-        toast("✅ Додано " + uploaded + " фото");
-      }
-
-      async function deleteGrmPhoto(id) {
-        if (!confirm("Видалити фото?")) return;
-        // прибираємо лише запис у Firestore (з сайту фото зникає одразу);
-        // сам файл лишається в Cloudinary — видалити його можна вручну в дашборді Cloudinary
-        await firebase.firestore().collection("grm_photos").doc(id).delete();
-        await renderGrmPhotos();
-        toast("🗑 Фото видалено");
       }
 
       // ═══════════════════ ADMINS ═══════════════════

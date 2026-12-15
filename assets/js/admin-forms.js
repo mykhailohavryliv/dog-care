@@ -11,7 +11,9 @@
    repeater: fields, newItem(), summary(item, i), min, max, addLabel, itemLabel
    group:    fields, collapsible, collapsed
    select:   options [{value,label}] or options(obj) → same; a saved value missing from the list is kept
-   icon:     icons { key: {label, svg} }
+   icon:     icons { key: {label, svg} | {label, src} }, defaultFrom (key of obj shown as selected
+             while nothing is saved)
+   list:     max, addLabel, multiline (textareas, rows)
    image:    aspect (CSS aspect-ratio of the preview), maxSize (px, longest side),
              transparent (keep PNG/WebP alpha instead of converting to JPEG)
    ctx: { onChange(), uploadImage(file, maxSize, {transparent}) → Promise<url>, defaultAt(path) → value|undefined,
@@ -64,7 +66,7 @@
     );
   }
 
-  const RICH_HINT = "*слово* — виділення, Enter — новий рядок.";
+  const RICH_HINT = "*слово* — виділення, **слово** — жирний, Enter — новий рядок.";
 
   function inputField(f, obj, ctx) {
     const type = { url: "url", email: "email", phone: "tel", number: "number" }[f.type] || "text";
@@ -142,19 +144,21 @@
     return wrap(f, sel);
   }
 
-  // Visual picker over f.icons = { key: { label, svg } } (inner SVG markup from our own code)
+  // Visual picker over f.icons = { key: { label, svg } | { label, src } } (constant markup from our own
+  // code). Nothing saved yet → the key in obj[f.defaultFrom] counts as selected (e.g. the item id).
   function iconField(f, obj, ctx) {
     const box = h("div", { class: "ff-icons", role: "radiogroup" });
+    const cur = () => (obj[f.key] != null ? obj[f.key] : f.defaultFrom ? obj[f.defaultFrom] : undefined);
     const draw = () =>
       replaceKids(
         box,
         Object.keys(f.icons).map((k) => {
           const b = h("button", {
             type: "button",
-            class: "ff-icon" + (obj[f.key] === k ? " on" : ""),
+            class: "ff-icon" + (cur() === k ? " on" : ""),
             title: f.icons[k].label,
             role: "radio",
-            "aria-checked": String(obj[f.key] === k),
+            "aria-checked": String(cur() === k),
             "aria-label": f.icons[k].label,
             disabled: !!ctx.readOnly,
             onclick: () => {
@@ -163,7 +167,12 @@
               ctx.onChange();
             },
           });
-          b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + f.icons[k].svg + "</svg>";
+          if (f.icons[k].src) b.appendChild(h("img", { src: f.icons[k].src, alt: "", width: 26, height: 26 }));
+          else
+            b.innerHTML =
+              '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+              f.icons[k].svg +
+              "</svg>";
           return b;
         }),
       );
@@ -214,9 +223,10 @@
       const arr = obj[f.key];
       replaceKids(box, 
         ...arr.map((v, i) => {
-          const inp = h("input", {
-            class: "ff-input",
-            type: "text",
+          const inp = h(f.multiline ? "textarea" : "input", {
+            class: "ff-input" + (f.multiline ? " ff-textarea" : ""),
+            type: f.multiline ? undefined : "text",
+            rows: f.multiline ? f.rows || 3 : undefined,
             value: v == null ? "" : String(v),
             placeholder: f.placeholder || "",
             readOnly: !!ctx.readOnly,

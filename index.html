@@ -4536,10 +4536,10 @@
       const CONTENT_LOAD = DCContent.load(["services", "trainers", "pricing", "socials", "contacts", "home"]);
       const SITE = CONTENT_LOAD.data;
 
-      // Admin-edited titles: *word* → <em>, new line → <br />
+      // Admin-edited titles: *word* → <em>, **word** → <strong>, new line → <br />
       function Rich({ text, emClass }) {
         return DCContent.richTokens(text).map((t, i) =>
-          t.br ? <br key={i} /> : t.em ? <em key={i} className={emClass}>{t.em}</em> : <React.Fragment key={i}>{t.text}</React.Fragment>,
+          t.br ? <br key={i} /> : t.em ? <em key={i} className={emClass}>{t.em}</em> : t.strong ? <strong key={i}>{t.strong}</strong> : <React.Fragment key={i}>{t.text}</React.Fragment>,
         );
       }
 

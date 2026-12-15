@@ -1536,6 +1536,8 @@
   //           never writes to the cache, so visitors' (and the admin's own) normal view stays clean.
   const PREVIEW = typeof location !== "undefined" && /[?&]preview=1(&|$)/.test(location.search);
   const AUTH_SDK = "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js";
+  // Subresource Integrity of AUTH_SDK: change both together (same version as the <script> tags).
+  const AUTH_SDK_SRI = "sha384-xD1t9dGSVKobUztxDkv6xUI0H4AnFz0NxwlgDJJ7FDlblG9xxr1Z9iauCZuJYj6p";
 
   function lsGet(k) {
     try {
@@ -1572,10 +1574,14 @@
       });
   }
 
-  function loadScript(src) {
+  function loadScript(src, integrity) {
     return new Promise((res, rej) => {
       const s = document.createElement("script");
       s.src = src;
+      if (integrity) {
+        s.integrity = integrity;
+        s.crossOrigin = "anonymous";
+      }
       s.onload = res;
       s.onerror = () => rej(new Error("Не вдалося завантажити " + src));
       document.head.appendChild(s);
@@ -1584,7 +1590,7 @@
 
   // Resolves to the signed-in Firebase user (or null) — only used in preview mode
   async function previewUser() {
-    if (!firebase.auth) await loadScript(AUTH_SDK);
+    if (!firebase.auth) await loadScript(AUTH_SDK, AUTH_SDK_SRI);
     return new Promise((res) => {
       const off = firebase.auth().onAuthStateChanged((u) => {
         if (typeof off === "function") off();

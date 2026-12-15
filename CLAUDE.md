@@ -137,6 +137,11 @@ it on the page (`SITE.<key>…` in `index.html`, a `data-dc-*` attribute in `gro
 field to the matching section in `TABS`. A new top-level doc also needs an entry in `DOCS`,
 `DOC_LABELS` and the `contentKey` list in `firestore.rules`.
 
+**CDN scripts are pinned with Subresource Integrity** (`integrity` + `crossorigin` on every
+unpkg/cdnjs/gstatic tag, `AUTH_SDK_SRI` in `site-content.js` for the preview-mode Auth SDK). When
+changing a library version, update its hash too (sha384 of the exact file), or the browser refuses
+to run it.
+
 ## Working inside the big HTML files
 
 `index.html`, `grooming.html`, and `admin.html` are each several thousand lines mixing markup, CSS,

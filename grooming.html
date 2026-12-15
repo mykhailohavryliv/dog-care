@@ -2822,6 +2822,12 @@
           color 0.2s ease,
           padding-left 0.2s ease;
       }
+      /* ≥24px tap target (WCAG 2.5.8) without moving anything */
+      .foot-links a {
+        display: inline-block;
+        padding: 4px 0;
+        margin: -4px 0;
+      }
       .foot-links a:hover {
         color: #fff;
         padding-left: 4px;
@@ -3691,7 +3697,7 @@
       <nav class="dc-nav" id="nav">
         <div class="dc-wrap">
           <div class="dc-nav-inner">
-            <a href="index.html" class="dc-logo">
+            <a href="index.html" class="dc-logo" aria-label="Dog Care — на головну">
               <svg
                 height="44"
                 viewBox="0 0 237 45"
@@ -3830,7 +3836,7 @@
                 />
               </svg>
             </a>
-            <button class="dc-mobile-close" id="menuClose">
+            <button type="button" class="dc-mobile-close" id="menuClose" aria-label="Закрити меню">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                 <path
                   d="M2 2l12 12M14 2L2 14"
@@ -4608,8 +4614,8 @@
       <!-- ══ FOOTER ══ -->
       <footer class="dc-footer footer-interactive-zone" id="контакти">
         <!-- Full-width photo with morphing top edge, CTA overlay, fading into the dark footer -->
-        <div class="foot-photo" role="img" aria-label="Доглянутий пес Dog Care">
-          <div class="foot-photo-img"></div>
+        <div class="foot-photo">
+          <div class="foot-photo-img" role="img" aria-label="Доглянутий пес Dog Care"></div>
           <svg
             class="foot-arc"
             viewBox="0 0 1440 260"

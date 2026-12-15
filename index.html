@@ -2365,6 +2365,12 @@
       .dc-footer ul a:hover {
         opacity: 1;
       }
+      /* ≥24px tap target (WCAG 2.5.8) without moving anything */
+      .dc-footer ul a {
+        display: inline-block;
+        padding: 4px 0;
+        margin: -4px 0;
+      }
       .dc-footer-logo {
         font-family: var(--display);
         font-weight: 700;
@@ -5413,7 +5419,7 @@
                 subtitle={SITE.home.team.subtitle}
               />
 
-              <div className="dc-team-cards">
+              <div className="dc-team-cards" tabIndex={0} role="region" aria-label="Команда">
                 {TRAINERS.map((t) => (
                   <article className="dc-tcard" key={t.name}>
                     <img src={DCContent.safeImg(t.src)} alt={t.name} loading="lazy" />
@@ -5768,7 +5774,7 @@
                 eyebrow={T.eyebrow}
                 title={<Rich text={T.title} />}
               />
-              <div className="dc-testi-row">
+              <div className="dc-testi-row" tabIndex={0} role="region" aria-label="Відгуки">
                 {(T.items || []).map((t, i) => (
                   <div key={i} className="dc-testi">
                     <div className="dc-testi-stars">★★★★★</div>

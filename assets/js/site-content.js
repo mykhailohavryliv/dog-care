@@ -489,10 +489,7 @@
       { num: "500+", label: "щасливих клієнтів" },
       { num: "100%", label: "прозорість" },
     ],
-    phone1: "+380 66 723 51 02",
-    phone2: "+380 98 901 39 88",
-    instagram: "dog_care_grooming_if",
-    address: "вул. Молодіжка, 40, Івано-Франківськ",
+    // phones, instagram and address moved to CONTACTS (shared by both pages)
   };
 
   // Line icons for pricing / grooming cards (inner SVG markup, 24×24 viewBox, stroke = currentColor).
@@ -781,23 +778,23 @@
           "links": [
             {
               "label": "Курс кінології",
-              "href": "#"
+              "href": "#services"
             },
             {
               "label": "Корекція поведінки",
-              "href": "#"
+              "href": "#services"
             },
             {
               "label": "Грумінг",
-              "href": "#"
+              "href": "grooming.html"
             },
             {
               "label": "Зоо‑готель",
-              "href": "#"
+              "href": "#services"
             },
             {
               "label": "Виїзні заняття",
-              "href": "#"
+              "href": "#kinolog"
             }
           ]
         },
@@ -806,23 +803,23 @@
           "links": [
             {
               "label": "Про нас",
-              "href": "#"
+              "href": "#about"
             },
             {
               "label": "Команда",
-              "href": "#"
+              "href": "#team"
             },
             {
-              "label": "Блог",
-              "href": "#"
+              "label": "Ціни",
+              "href": "#pricing"
             },
             {
-              "label": "Випускники",
-              "href": "#"
+              "label": "Відгуки",
+              "href": "#testimonials"
             },
             {
-              "label": "Партнери",
-              "href": "#"
+              "label": "Контакти",
+              "href": "#contact"
             }
           ]
         }
@@ -832,11 +829,7 @@
       "legal": [
         {
           "label": "Політика конфіденційності",
-          "href": "#"
-        },
-        {
-          "label": "Умови",
-          "href": "#"
+          "href": "privacy.html"
         }
       ]
     }
@@ -1047,15 +1040,11 @@
         }
       ],
       "contactsTitle": "Контакти",
-      "copyright": "© 2026 Dog Care grooming. All rights reserved.",
+      "copyright": "© 2026 Dog Care grooming. Усі права захищені.",
       "legal": [
         {
-          "label": "Privacy Policy",
-          "href": "#"
-        },
-        {
-          "label": "Terms",
-          "href": "#"
+          "label": "Політика конфіденційності",
+          "href": "privacy.html"
         }
       ]
     },

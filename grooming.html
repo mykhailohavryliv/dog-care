@@ -2436,6 +2436,17 @@
         font-size: 15px;
         margin: 0;
       }
+      .bk-consent {
+        margin: 4px 0 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--ink-3, #6b655a);
+        text-align: center;
+      }
+      .bk-consent a {
+        color: inherit;
+        text-decoration: underline;
+      }
       .bk-hp {
         position: absolute;
         left: -10000px;
@@ -4860,10 +4871,10 @@
             </div>
 
             <div class="foot-bottom">
-              <div data-dc="grooming_page.footer.copyright">© 2026 Dog Care grooming. All rights reserved.</div>
+              <div data-dc="grooming_page.footer.copyright">© 2026 Dog Care grooming. Усі права захищені.</div>
               <div class="foot-bottom-links">
                 <span style="display: contents" data-dc-list="grooming_page.footer.legal"
-                  ><a href="#" data-dc=".label" data-dc-href=".href">Privacy Policy</a><a href="#">Terms</a></span
+                  ><a href="privacy.html" data-dc=".label" data-dc-href=".href">Політика конфіденційності</a></span
                 >
                 <a
                   href="admin.html"
@@ -4996,6 +5007,10 @@
               </svg>
             </span>
           </button>
+          <p class="bk-consent">
+            Надсилаючи заявку, ви погоджуєтесь з
+            <a href="privacy.html" target="_blank" rel="noopener">політикою конфіденційності</a>.
+          </p>
         </form>
 
         <div id="bk-success" class="bk-success bk-hidden">

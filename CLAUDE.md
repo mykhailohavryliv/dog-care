@@ -35,8 +35,9 @@ Everything else is verified by opening the page in a browser and exercising the 
 ## Deployment
 
 Single Vercel project (see `.vercel/project.json`, project name `dog-care`). Vercel serves the root
-HTML/assets as static files and auto-detects `api/*.js` as serverless functions — no `vercel.json`
-needed.
+HTML/assets as static files and auto-detects `api/*.js` as serverless functions. `vercel.json` only
+adds security headers (no framing, nosniff, `noindex` for `admin.html`); `.vercelignore` keeps
+`legacy/`, `tests/`, docs and `firestore.rules` out of the deployment — add new non-site files there.
 
 ```
 vercel            # preview deploy
@@ -44,9 +45,8 @@ vercel --prod     # production deploy
 ```
 
 Required Vercel env vars: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (see `api/send-telegram.js`).
-A GitHub Actions workflow (`.github/workflows/deploy.yml`) also mirrors `main` to a `gh-pages` branch
-via `github-pages-deploy-action` — this is a secondary/legacy static mirror; the Vercel deployment is
-the one with a working `/api` proxy.
+Vercel is the only deployment. (The old GitHub Pages mirror had no `/api`, so its forms couldn't
+work; its workflow was removed.)
 
 **Note:** a Telegram bot token previously leaked into git history and was rotated; never commit real
 token values into `api/send-telegram.js` or anywhere else — they belong only in Vercel's encrypted env

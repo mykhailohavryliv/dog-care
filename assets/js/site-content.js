@@ -594,7 +594,7 @@
           "sub": "До кожного вихованця"
         }
       ],
-      "img": "assets/images/dog%20about.png",
+      "img": "assets/images/dog-about.webp",
       "imgAlt": "Школа №1 у Івано-Франківську · 300+ вивчених собак"
     },
     "services": {
@@ -851,11 +851,11 @@
       "eyebrow": "Чому нас обирають",
       "title": "Чому Dog Care — *це більше, ніж грумінг*",
       "breedsTitle": "Всі породи",
-      "breedsImg": "assets/images/бенто.png",
-      "afterImg": "assets/images/dog-clean.png",
+      "breedsImg": "assets/images/bento.webp",
+      "afterImg": "assets/images/dog-clean.webp",
       "afterAlt": "Чистий доглянутий пес — після грумінгу",
       "afterLabel": "Після",
-      "beforeImg": "assets/images/dog-dirty.png",
+      "beforeImg": "assets/images/dog-dirty.webp",
       "beforeAlt": "Брудний пес — до грумінгу",
       "beforeLabel": "До",
       "stats": [
@@ -1302,8 +1302,22 @@
   }
 
   // Image URL from content: http(s) or a relative path; anything else → ""
+  // Bundled images that were re-encoded (PNG → WebP, ~10× smaller). Published content may still
+  // hold the old path, so it is mapped here; the old files are gone.
+  const MOVED_IMAGES = {
+    "assets/images/dog-dirty.png": "assets/images/dog-dirty.webp",
+    "assets/images/dog-clean.png": "assets/images/dog-clean.webp",
+    "assets/images/бенто.png": "assets/images/bento.webp",
+    "assets/images/%D0%B1%D0%B5%D0%BD%D1%82%D0%BE.png": "assets/images/bento.webp",
+    "assets/images/dog about.png": "assets/images/dog-about.webp",
+    "assets/images/dog%20about.png": "assets/images/dog-about.webp",
+    "assets/images/footer pictures.png": "assets/images/footer-pictures.webp",
+    "assets/images/footer%20pictures.png": "assets/images/footer-pictures.webp",
+  };
+
   function safeImg(u) {
     u = safeUrl(u);
+    if (MOVED_IMAGES[u.replace(/^\.?\//, "")]) u = MOVED_IMAGES[u.replace(/^\.?\//, "")];
     return u && u !== "#" && !/^(mailto|tel|viber|tg):/i.test(u) ? u : "";
   }
 

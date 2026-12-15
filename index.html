@@ -21,7 +21,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@300;400;500;600;700;800&family=Fraunces:wght@500;600;700&family=Bricolage+Grotesque:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&family=Sora:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@300;400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link
@@ -149,16 +149,7 @@
       }
 
       /* Background paw scatter */
-      .dc-paws {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        z-index: 0;
-      }
-      .dc-paw {
-        position: absolute;
-        opacity: 0.18;
-      }
+
 
       /* ============ Nav ============ */
       /* Progressive ("mesh") blur pinned to the bottom of the viewport.
@@ -924,7 +915,7 @@
         color: var(--ink-2);
       }
       .dc-ph-label {
-        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-family: ui-monospace, monospace;
         font-size: 12px;
         letter-spacing: 0.04em;
         padding: 6px 12px;
@@ -935,21 +926,7 @@
       }
 
       /* ============ Booking widget ============ */
-      .dc-booking {
-        position: relative;
-        margin-top: -36px;
-        z-index: 5;
-      }
-      .dc-booking-card {
-        background: var(--white);
-        border-radius: var(--radius-lg);
-        padding: 18px;
-        box-shadow: var(--shadow-lg);
-        display: grid;
-        grid-template-columns: repeat(4, 1fr) auto;
-        gap: 8px;
-        align-items: stretch;
-      }
+
       .dc-field {
         padding: 10px 18px;
         border-radius: 999px;
@@ -985,29 +962,6 @@
         width: 100%;
         padding: 0;
         appearance: none;
-      }
-      .dc-booking-go {
-        border-radius: 999px;
-        background: var(--ink);
-        color: var(--yellow);
-        padding: 0 28px;
-        font-weight: 700;
-        font-size: 15px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        white-space: nowrap;
-        transition:
-          background 0.2s,
-          color 0.2s;
-      }
-      .dc-booking-go:hover {
-        background: var(--yellow);
-        color: var(--ink);
-      }
-      .dc-booking-go:hover .dc-btn-arrow {
-        background: var(--ink);
-        color: var(--yellow);
       }
 
       /* ============ Section base ============ */
@@ -1061,9 +1015,7 @@
         color: var(--ink);
       }
       /* Zoomarket mosaic stat card "500+" */
-      .dc-zoomarket-mosaic-card {
-        color: var(--ink);
-      }
+
       /* Small yellow circles with icons inside */
       .dc-eyebrow-dot,
       .dc-photo-tag-emoji {
@@ -2691,10 +2643,6 @@
       .dc-footer.dc-section-with-wave {
         padding-top: 140px;
       }
-      #zoomarket.dc-section-with-wave {
-        padding-top: 40px;
-        padding-bottom: 70px;
-      }
       /* Services section: no lift — wave sits flush against the about photo bottom,
    so dog body merges cleanly into the wave curve / white transition. */
       /* Services lifted ~500px up over About. The cream wave at its top moves
@@ -3373,128 +3321,8 @@
       }
 
       /* ============ Zoomarket ============ */
-      .dc-zoomarket-hero {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 56px;
-        align-items: center;
-        margin-bottom: 56px;
-      }
-      .dc-zoomarket-mosaic {
-        display: grid;
-        grid-template-columns: 1.6fr 1fr;
-        gap: 16px;
-      }
-      .dc-zoomarket-mosaic-photo {
-        aspect-ratio: 4/5;
-        border-radius: var(--radius-lg);
-        overflow: hidden;
-        background: var(--yellow-soft);
-      }
-      .dc-zoomarket-mosaic-card {
-        background: var(--yellow);
-        border-radius: var(--radius-lg);
-        padding: 28px 24px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        text-align: center;
-      }
-      .dc-zoomarket-mosaic-num {
-        font-family: var(--display);
-        font-weight: 700;
-        font-size: 56px;
-        letter-spacing: -0.04em;
-        line-height: 1;
-      }
-      .dc-zoomarket-mosaic-label {
-        font-size: 13px;
-        font-weight: 600;
-        margin-top: 10px;
-        line-height: 1.3;
-      }
 
-      .dc-zoomarket-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 18px;
-      }
-      .dc-zoomarket-card {
-        background: var(--white);
-        border-radius: var(--radius-lg);
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-        transition:
-          transform 0.2s,
-          box-shadow 0.2s;
-        cursor: pointer;
-      }
-      .dc-zoomarket-card:hover {
-        transform: translateY(-4px);
-        box-shadow: var(--shadow-md);
-      }
-      .dc-zoomarket-card-photo {
-        position: relative;
-        aspect-ratio: 1 / 1;
-        background: var(--yellow-soft);
-        overflow: hidden;
-      }
-      .dc-zoomarket-card-icon {
-        position: absolute;
-        top: 14px;
-        left: 14px;
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: var(--yellow);
-        display: grid;
-        place-items: center;
-        font-size: 18px;
-      }
-      .dc-zoomarket-card-body {
-        padding: 20px 22px 22px;
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-      }
-      .dc-zoomarket-card h4 {
-        font-family: var(--display);
-        font-weight: 600;
-        font-size: 17px;
-        letter-spacing: -0.02em;
-        margin: 0 0 6px;
-      }
-      .dc-zoomarket-card p {
-        font-size: 13px;
-        color: var(--ink-3);
-        margin: 0 0 16px;
-        flex: 1;
-      }
-      .dc-zoomarket-card-foot {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding-top: 14px;
-        border-top: 1px solid var(--line);
-      }
-      .dc-zoomarket-card-price {
-        font-weight: 700;
-        font-size: 14.5px;
-      }
-      .dc-zoomarket-card-arrow {
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        background: var(--yellow);
-        display: grid;
-        place-items: center;
-      }
-      button.dc-zoomarket-card {
-        border: 0;
-        padding: 0;
-        width: 100%;
-      }
+
 
       /* ============ Zoomarket modal (single-column variant of dc-modal) ============ */
       .dc-modal.dc-modal-products {
@@ -3631,9 +3459,6 @@
         .dc-hero-card {
           padding: 40px 28px;
         }
-        .dc-booking-card {
-          grid-template-columns: 1fr 1fr;
-        }
         .dc-service-panel {
           grid-template-columns: 1fr;
           padding: 32px;
@@ -3716,13 +3541,6 @@
         }
         .dc-section-head--center .dc-section-sub {
           text-align: center;
-        }
-        .dc-zoomarket-hero {
-          grid-template-columns: 1fr;
-          gap: 32px;
-        }
-        .dc-zoomarket-grid {
-          grid-template-columns: 1fr 1fr;
         }
         .dc-price-header {
           flex-wrap: wrap;
@@ -3896,19 +3714,7 @@
         }
 
         /* Booking widget — stack to 1 col */
-        .dc-booking {
-          margin-top: 0;
-        }
-        .dc-booking-card {
-          grid-template-columns: 1fr;
-          padding: 14px;
-          gap: 8px;
-          border-radius: 22px;
-        }
-        .dc-booking-go {
-          justify-content: center;
-          padding: 14px;
-        }
+
 
         /* About block — mobile: stack, keep dog proportional, lower wave */
         #about {
@@ -4157,54 +3963,9 @@
         }
 
         /* Zoomarket */
-        .dc-zoomarket-hero {
-          gap: 24px;
-          margin-bottom: 36px;
-        }
-        .dc-zoomarket-mosaic {
-          grid-template-columns: 1fr 1fr;
-          gap: 12px;
-        }
-        .dc-zoomarket-mosaic-num {
-          font-size: 42px;
-        }
+
         /* Zoomarket grid — 2 cols, compact cards */
-        .dc-zoomarket-grid {
-          grid-template-columns: repeat(2, 1fr);
-          gap: 10px;
-        }
-        .dc-zoomarket-card {
-          border-radius: 22px;
-        }
-        .dc-zoomarket-card-body {
-          padding: 14px 14px 14px;
-        }
-        .dc-zoomarket-card h4 {
-          font-size: 13.5px;
-          line-height: 1.2;
-        }
-        .dc-zoomarket-card p {
-          font-size: 11.5px;
-          margin-bottom: 10px;
-          line-height: 1.35;
-        }
-        .dc-zoomarket-card-icon {
-          width: 32px;
-          height: 32px;
-          font-size: 14px;
-          top: 10px;
-          left: 10px;
-        }
-        .dc-zoomarket-card-price {
-          font-size: 12.5px;
-        }
-        .dc-zoomarket-card-arrow {
-          width: 26px;
-          height: 26px;
-        }
-        .dc-zoomarket-card-foot {
-          padding-top: 10px;
-        }
+
 
         /* Testimonials + Video — horizontal slider */
         .dc-testi-row {
@@ -4385,17 +4146,11 @@
         .dc-team-grid {
           grid-template-columns: 1fr 1fr;
         }
-        .dc-zoomarket-grid {
-          grid-template-columns: 1fr 1fr;
-        }
         .dc-service-features {
           grid-template-columns: 1fr;
         }
         .dc-pricing-cta {
           padding: 18px;
-        }
-        .dc-booking-card {
-          padding: 10px;
         }
         .dc-wrap {
           padding: 0 14px;
@@ -4652,29 +4407,6 @@
         );
       }
 
-      /* Scattered paw background */
-      function PawScatter({ count = 8, color = "rgba(26, 24, 20, 0.08)" }) {
-        const positions = [
-          { top: "8%", left: "4%", rot: 12, size: 36 },
-          { top: "22%", right: "8%", rot: -18, size: 28 },
-          { top: "44%", left: "10%", rot: 24, size: 32 },
-          { top: "62%", right: "5%", rot: -8, size: 40 },
-          { top: "78%", left: "6%", rot: 18, size: 26 },
-          { top: "30%", left: "48%", rot: -22, size: 22 },
-          { top: "80%", right: "16%", rot: 14, size: 30 },
-          { top: "12%", right: "22%", rot: -30, size: 24 },
-        ];
-        return (
-          <div className="dc-paws" aria-hidden="true">
-            {positions.slice(0, count).map((p, i) => (
-              <div key={i} className="dc-paw" style={{ ...p, color }}>
-                <PawPrint size={p.size} rotate={p.rot} />
-              </div>
-            ))}
-          </div>
-        );
-      }
-
       /* Section header */
       function SectionHead({ eyebrow, title, subtitle, align = "row" }) {
         return (
@@ -4703,23 +4435,6 @@
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-            />
-          </svg>
-        );
-      }
-
-      /* Wave SVG */
-      function WaveTop({ fill = "#FFFEF7", flip = false }) {
-        return (
-          <svg
-            className="dc-wave"
-            viewBox="0 0 1440 80"
-            preserveAspectRatio="none"
-            style={{ transform: flip ? "scaleY(-1)" : "none" }}
-          >
-            <path
-              d="M0 40 C 240 80, 480 0, 720 30 S 1200 70, 1440 40 L 1440 80 L 0 80 Z"
-              fill={fill}
             />
           </svg>
         );
@@ -4765,20 +4480,6 @@
             fill="currentColor"
           >
             <path d="M8 14s-5.5-3.5-5.5-7.5C2.5 4 4 2.5 5.8 2.5c1.2 0 1.9.7 2.2 1.2.3-.5 1-1.2 2.2-1.2C12 2.5 13.5 4 13.5 6.5 13.5 10.5 8 14 8 14z" />
-          </svg>
-        );
-      }
-
-      /* Location pin icon */
-      function Pin({ size = 14 }) {
-        return (
-          <svg
-            width={size}
-            height={size}
-            viewBox="0 0 16 16"
-            fill="currentColor"
-          >
-            <path d="M8 1c-2.8 0-5 2.2-5 5 0 3.6 4.4 8.2 4.6 8.4.1.1.3.2.4.2s.3-.1.4-.2C8.6 14.2 13 9.6 13 6c0-2.8-2.2-5-5-5zm0 7c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" />
           </svg>
         );
       }
@@ -4920,13 +4621,10 @@
       Object.assign(window, {
         PawPrint,
         PH,
-        PawScatter,
         SectionHead,
         Arrow,
-        WaveTop,
         WaveDivider,
         Heart,
-        Pin,
         Logo,
         LogoHorizontal,
         LogoNav,
@@ -5189,70 +4887,7 @@
         );
       }
 
-      function BookingWidget({ value, setValue }) {
-        return (
-          <div className="dc-wrap dc-booking">
-            <div className="dc-booking-card">
-              <label className="dc-field">
-                <span className="dc-field-label">Послуга</span>
-                <select
-                  value={value.service}
-                  onChange={(e) =>
-                    setValue({ ...value, service: e.target.value })
-                  }
-                >
-                  <option>Тренування у школі</option>
-                  <option>Тренування на виїзд</option>
-                  <option>Грумінг</option>
-                  <option>Зооготель</option>
-                  <option>Зооняня (вигул)</option>
-                </select>
-              </label>
-              <label className="dc-field">
-                <span className="dc-field-label">Порода</span>
-                <select
-                  value={value.breed}
-                  onChange={(e) =>
-                    setValue({ ...value, breed: e.target.value })
-                  }
-                >
-                  <option>Будь‑яка</option>
-                  <option>Маленька (до 10 кг)</option>
-                  <option>Середня (10–25 кг)</option>
-                  <option>Велика (25+ кг)</option>
-                </select>
-              </label>
-              <label className="dc-field">
-                <span className="dc-field-label">Дата</span>
-                <input
-                  type="date"
-                  value={value.date}
-                  onChange={(e) => setValue({ ...value, date: e.target.value })}
-                />
-              </label>
-              <label className="dc-field">
-                <span className="dc-field-label">Час</span>
-                <select
-                  value={value.time}
-                  onChange={(e) => setValue({ ...value, time: e.target.value })}
-                >
-                  <option>Ранок (9–12)</option>
-                  <option>День (12–16)</option>
-                  <option>Вечір (16–20)</option>
-                </select>
-              </label>
-              <button className="dc-booking-go">
-                Знайти час{" "}
-                <span className="dc-btn-arrow">
-                  <Arrow />
-                </span>
-              </button>
-            </div>
-          </div>
-        );
-      }
-
-      Object.assign(window, { Nav, Hero, BookingWidget });
+      Object.assign(window, { Nav, Hero });
       // Dog Care — middle sections
 
       function Services() {
@@ -5444,47 +5079,6 @@
         Team,
       });
       // Dog Care — bottom sections
-
-      const PLANS = [
-        {
-          name: "Базовий курс",
-          desc: "10 індивідуальних занять для щенят і молодих собак.",
-          price: "4 500",
-          unit: "₴ / курс",
-          features: [
-            "10 занять по 60 хв",
-            "Письмовий план",
-            "Чат з кінологом",
-            "Базові команди",
-          ],
-        },
-        {
-          name: "Все включено",
-          desc: "Кінологія + грумінг + 7 днів готелю на канікули.",
-          price: "9 800",
-          unit: "₴ / місяць",
-          features: [
-            "20 занять",
-            "2 грумінг‑сеанси",
-            "7 днів готелю",
-            "Експрес ветогляд",
-            "Пріоритетне бронювання",
-          ],
-          featured: true,
-        },
-        {
-          name: "Зоо‑готель",
-          desc: "Безпечне і затишне місце поки вас немає вдома.",
-          price: "380",
-          unit: "₴ / доба",
-          features: [
-            "Окрема кімната",
-            "Прогулянки 3 р/день",
-            "Камера 24/7",
-            "Щоденні фотозвіти",
-          ],
-        },
-      ];
 
 
       // Icon set shared with the admin picker (DCContent.ICONS); markup is our own constant SVG.
@@ -6082,14 +5676,6 @@
       });
       // Dog Care — main app
 
-      const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/ {
-        accent: "#ffd23f",
-        headingFont: "Unbounded",
-        showPaws: true,
-        showMarquee: true,
-        buttonShape: "pill",
-      }; /*EDITMODE-END*/
-
       // ── Lead forms (contact section + sign-up popup) ──
       // Phone formatting/validation and the request live in assets/js/lead.js (DCLead), shared
       // with grooming.html and the /api/send-telegram function, which builds the message itself.
@@ -6529,47 +6115,6 @@
       }
       function App() {
         const [active, setActive] = useState("home");
-        const [pastHero, setPastHero] = useState(false);
-        const [booking, setBooking] = useState({
-          service: "Курс кінології",
-          breed: "Будь‑яка",
-          date: "",
-          time: "Ранок (9–12)",
-        });
-
-        // Hide the bottom progressive-blur while the hero/header is in view;
-        // reveal it once the user scrolls past most of the hero.
-        useEffect(() => {
-          const onScroll = () => {
-            const hero = document.querySelector(".dc-hero");
-            const h = hero ? hero.offsetHeight : window.innerHeight;
-            setPastHero(window.scrollY > h - 120);
-          };
-          onScroll();
-          window.addEventListener("scroll", onScroll, { passive: true });
-          window.addEventListener("resize", onScroll);
-          return () => {
-            window.removeEventListener("scroll", onScroll);
-            window.removeEventListener("resize", onScroll);
-          };
-        }, []);
-        const [t, setTweak] = (
-          window.useTweaks || (() => [TWEAK_DEFAULTS, () => {}])
-        )(TWEAK_DEFAULTS);
-
-        // Apply tweaks via CSS variables
-        useEffect(() => {
-          const root = document.documentElement;
-          root.style.setProperty("--yellow", t.accent);
-          // Derive deeper variant
-          root.style.setProperty(
-            "--display",
-            `"${t.headingFont}", system-ui, sans-serif`,
-          );
-          if (t.buttonShape === "rounded") {
-            root.style.setProperty("--radius-pill", "16px");
-          }
-        }, [t.accent, t.headingFont, t.buttonShape]);
 
         // Smooth scroll to section
         function navTo(id) {
@@ -6599,63 +6144,6 @@
           return () => window.removeEventListener("scroll", onScroll);
         }, []);
 
-        // Scroll-reveal animations. Decorate key blocks with .reveal, stagger siblings,
-        // then fade-up via IntersectionObserver as they enter the viewport.
-        useEffect(() => {
-          if (
-            typeof window === "undefined" ||
-            !("IntersectionObserver" in window)
-          )
-            return;
-          // Card-like blocks glide up with a soft blur (grooming-style).
-          const glideSelector = [
-            ".dc-hero-card",
-            ".dc-booking-card",
-            ".dc-service-panel",
-            ".dc-trainer",
-            ".dc-pricegroup",
-            ".pkg-cell",
-            ".dc-zoomarket-card",
-            ".dc-testi",
-            ".dc-video",
-            ".dc-form-card",
-            ".dc-pricing-cta",
-          ].join(",");
-          // Everything else just fades/rises plainly.
-          const plainSelector = [
-            ".dc-bubble",
-            ".dc-zoomarket-hero > *",
-            ".dc-videos",
-            ".dc-section-head",
-          ].join(",");
-          const selector = glideSelector + "," + plainSelector;
-
-          // Wait one frame so React has flushed all section nodes.
-          const raf = requestAnimationFrame(() => {
-            const els = Array.from(document.querySelectorAll(selector));
-            els.forEach((el) => el.classList.add("reveal"));
-
-            const io = new IntersectionObserver(
-              (entries) => {
-                entries.forEach((e) => {
-                  if (e.isIntersecting) {
-                    e.target.classList.add("in-view");
-                    io.unobserve(e.target);
-                  }
-                });
-              },
-              { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
-            );
-            els.forEach((el) => io.observe(el));
-            App._revealIO = io;
-          });
-
-          return () => {
-            cancelAnimationFrame(raf);
-            App._revealIO?.disconnect();
-          };
-        }, []);
-
         return (
           <div className="dc-app">
             <Nav activeSection={active} onNav={navTo} />
@@ -6666,59 +6154,12 @@
             <Team />
             <Pricing />
             <KinologVisit />
-            {t.showMarquee && SITE.home.marquee.enabled !== false && <Marquee />}
+            {SITE.home.marquee.enabled !== false && <Marquee />}
             <Testimonials />
             <ContactForm />
             <Footer />
             <LeadModal />
 
-            {window.TweaksPanel && (
-              <TweaksPanel title="Tweaks">
-                <TweakSection label="Бренд">
-                  <TweakColor
-                    label="Акцент"
-                    value={t.accent}
-                    options={[
-                      "#ffd23f",
-                      "#ef233c",
-                      "#F5A623",
-                      "#FF9F4E",
-                      "#A8D8B9",
-                      "#F5C2DA",
-                      "#7BB6E0",
-                    ]}
-                    onChange={(v) => setTweak("accent", v)}
-                  />
-                  <TweakSelect
-                    label="Шрифт заголовків"
-                    value={t.headingFont}
-                    options={[
-                      "Unbounded",
-                      "Fraunces",
-                      "Bricolage Grotesque",
-                      "Space Grotesk",
-                      "Sora",
-                    ]}
-                    onChange={(v) => setTweak("headingFont", v)}
-                  />
-                </TweakSection>
-                <TweakSection label="Дрібниці">
-                  <TweakToggle
-                    label="Лапки на фоні"
-                    value={t.showPaws}
-                    onChange={(v) => setTweak("showPaws", v)}
-                  />
-                  <TweakToggle
-                    label="Бігуча стрічка"
-                    value={t.showMarquee}
-                    onChange={(v) => setTweak("showMarquee", v)}
-                  />
-                </TweakSection>
-              </TweaksPanel>
-            )}
-            <style>{`
-        ${!t.showPaws ? ".dc-paws { display: none !important; }" : ""}
-      `}</style>
           </div>
         );
       }

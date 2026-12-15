@@ -7,16 +7,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A static marketing site for a dog grooming business (`index.html`, `grooming.html`) plus a
 Firebase-Auth-gated admin panel (`admin.html`) for editing site content, and one Vercel serverless
 function (`api/send-telegram.js`) that forwards booking-form submissions to Telegram. There is no
-build step, no bundler, no package.json, and no test suite — pages are large single HTML files with
-inline `<script>` blocks and CDN-loaded dependencies (React 18 + Babel standalone for JSX-in-browser,
-GSAP/ScrollTrigger for animation, Firebase compat SDKs for Firestore).
+bundler and nothing is built on deploy — pages are large single HTML files with inline `<script>`
+blocks and CDN-loaded dependencies (React 18 UMD, GSAP/ScrollTrigger for animation, Firebase compat
+SDKs for Firestore). The one compile step is the home page's JSX: `src/home.jsx` → `assets/js/home.js`
+(esbuild, committed; see below).
 
 `legacy/` holds an older, pre-refactor version of the site (separate `.jsx` files, old CSS) kept for
 reference only — it is not deployed and should not be edited unless explicitly asked to.
 
 ## Running / testing locally
 
-No install or build step exists. To preview:
+To preview:
 
 ```
 vercel dev        # serves static files + api/*.js the same way production does
@@ -27,10 +28,16 @@ either way; there's no local mock). Unit tests (Node's built-in runner, no depen
 lead pipeline — `assets/js/lead.js` and `api/send-telegram.js`:
 
 ```
-node --test 'tests/*.test.js'
+node --test 'tests/*.test.js'      # or: npm test
 ```
 
 Everything else is verified by opening the page in a browser and exercising the flow.
+
+**The home page's React app lives in `src/home.jsx`.** After editing it run `npm install` (once) and
+`npm run build:home`, and commit both files — `index.html` loads the compiled `assets/js/home.js`,
+Vercel doesn't build anything. CI fails if `home.js` is stale. It compiles as a classic script (no
+modules), so top-level declarations are globals exactly as when Babel ran in the browser.
+`package.json` holds only this dev tooling and is not deployed.
 
 ## Deployment
 
@@ -133,7 +140,7 @@ This is the part that isn't obvious from reading any single file:
   the function) — don't add another phone formatter to a page.
 
 To add an editable field: add it with its current value to the defaults in `site-content.js`, read
-it on the page (`SITE.<key>…` in `index.html`, a `data-dc-*` attribute in `grooming.html`), and add a
+it on the page (`SITE.<key>…` in `src/home.jsx`, then `npm run build:home`; a `data-dc-*` attribute in `grooming.html`), and add a
 field to the matching section in `TABS`. A new top-level doc also needs an entry in `DOCS`,
 `DOC_LABELS` and the `contentKey` list in `firestore.rules`.
 
@@ -145,9 +152,8 @@ to run it.
 ## Working inside the big HTML files
 
 `index.html`, `grooming.html`, and `admin.html` are each several thousand lines mixing markup, CSS,
-and multiple `<script>` blocks (a small vanilla `<image-slot>` custom element, then a
-`type="text/babel"` block containing the actual React app for that page). When making targeted edits,
+and `<script>` blocks (`index.html` is mostly CSS; its React app is `src/home.jsx`). When making targeted edits,
 search for the relevant section/component name rather than reading the whole file, and check whether
 the same UI text/logic is duplicated across `index.html` and `grooming.html` (they share a header,
-footer, and Telegram-proxy call pattern but are otherwise independent: `index.html` is a React tree
-compiled by Babel in the browser, `grooming.html` is static markup plus vanilla JS and GSAP).
+footer, and lead form pattern but are otherwise independent: `index.html` is a React tree
+(`src/home.jsx`), `grooming.html` is static markup plus vanilla JS and GSAP).

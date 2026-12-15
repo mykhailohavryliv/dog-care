@@ -9,3 +9,7 @@ ADMIN_PLAN.md
 CLAUDE.md
 README.md
 firestore.rules
+src
+scripts
+package.json
+package-lock.json

@@ -1311,6 +1311,12 @@
     return u; // relative path or #anchor
   }
 
+  // Image URL from content: http(s) or a relative path; anything else → ""
+  function safeImg(u) {
+    u = safeUrl(u);
+    return u && u !== "#" && !/^(mailto|tel|viber|tg):/i.test(u) ? u : "";
+  }
+
   // "+380 66 723 51 02" → "tel:+380667235102"
   function telHref(phone) {
     const p = String(phone || "").replace(/[^\d+]/g, "");
@@ -1416,12 +1422,12 @@
       el.setAttribute("href", fmt === "map" ? mapHref(v || {}) : link(fmt, v) || "#");
     }
     if (el.hasAttribute("data-dc-src")) {
-      const v = str(val("data-dc-src"));
+      const v = safeImg(val("data-dc-src"));
       if (v) el.setAttribute("src", v);
     }
     if (el.hasAttribute("data-dc-alt")) el.setAttribute("alt", str(val("data-dc-alt")));
     if (el.hasAttribute("data-dc-bg")) {
-      const v = str(val("data-dc-bg"));
+      const v = safeImg(val("data-dc-bg"));
       if (v) el.style.backgroundImage = 'url("' + v.replace(/["\\]/g, "") + '")';
     }
     if (el.hasAttribute("data-dc-hide")) {
@@ -1634,6 +1640,7 @@
     richTokens,
     richHtml,
     safeUrl,
+    safeImg,
     telHref,
     link,
     mapHref,

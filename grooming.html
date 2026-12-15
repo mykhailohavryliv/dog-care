@@ -5635,7 +5635,11 @@
 
           /* Стрічка фотографій: the published gallery list, or the legacy grm_photos collection */
           const gal = data.grooming_page.gallery;
-          renderStrips(Array.isArray(gal) ? gal.filter((p) => p && p.url) : null);
+          renderStrips(
+            Array.isArray(gal)
+              ? gal.map((p) => p && { url: DCContent.safeImg(p.url), alt: p.alt }).filter((p) => p && p.url)
+              : null,
+          );
         }
 
         /* ── Stream Gallery: centre line → spread around title → centre line ── */

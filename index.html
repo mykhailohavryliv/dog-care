@@ -5278,7 +5278,7 @@
               <div className="dc-service-panel">
                 <div className="dc-service-photo">
                   <div className="dc-service-photo-frame">
-                    <PH label={s.photo} src={s.src} />
+                    <PH label={s.photo} src={DCContent.safeImg(s.src)} />
                   </div>
                 </div>
                 <div className="dc-service-content">
@@ -5369,7 +5369,7 @@
                 ))}
                 <img
                   className="dc-process-center"
-                  src={P.img}
+                  src={DCContent.safeImg(P.img)}
                   alt=""
                 />
               </div>
@@ -5392,7 +5392,7 @@
               <div className="dc-team-cards">
                 {TRAINERS.map((t) => (
                   <article className="dc-tcard" key={t.name}>
-                    <img src={t.src} alt={t.name} loading="lazy" />
+                    <img src={DCContent.safeImg(t.src)} alt={t.name} loading="lazy" />
                     <div className="dc-tcard-body">
                       <div>
                         <h3 className="dc-tcard-name">{t.name}</h3>
@@ -5653,7 +5653,7 @@
                 <div className="dc-kinolog-card">
                   <img
                     className="dc-kinolog-photo"
-                    src={K.img}
+                    src={DCContent.safeImg(K.img)}
                     alt={K.imgAlt}
                   />
                   <div className="dc-kinolog-card-facts">
@@ -6671,7 +6671,7 @@
                 <div className="dc-about-photo">
                   <img
                     className="dc-about-dog"
-                    src={A.img}
+                    src={DCContent.safeImg(A.img)}
                     alt={A.imgAlt}
                   />
                 </div>

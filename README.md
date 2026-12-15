@@ -13,6 +13,9 @@ HTML/assets as static files and auto-detects `api/*.js` as functions.
      leaked into git history and must be treated as compromised).
    - `TELEGRAM_CHAT_ID`
 3. `vercel --prod` (or redeploy from the dashboard) after adding the env vars.
+   Recommended: in Vercel → Firewall add a rate-limit rule for the path
+   `/api/send-telegram` (e.g. 10 requests / 10 min per IP). The function has its
+   own per-instance limit, but instances don't share it.
 4. Paste `firestore.rules` into the Firebase Console (Firestore → Rules → Publish).
    The admin needs the current rules for drafts and history; with older rules it
    opens read-only and says so.

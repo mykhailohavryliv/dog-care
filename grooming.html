@@ -2436,6 +2436,13 @@
         font-size: 15px;
         margin: 0;
       }
+      .bk-hp {
+        position: absolute;
+        left: -10000px;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
       .bk-send-error {
         display: none;
         background: #fff5f5;
@@ -3665,6 +3672,7 @@
     </script>
     <!-- Editable content defaults + loader shared with index.html / admin.html -->
     <script src="assets/js/site-content.js"></script>
+    <script src="assets/js/lead.js"></script>
   </head>
   <body>
     <div class="dc-app">
@@ -4892,6 +4900,7 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="bk-title"
+        tabindex="-1"
       >
         <button class="bk-close" onclick="bkClose()" aria-label="Закрити">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -4915,11 +4924,14 @@
               <input
                 type="text"
                 id="bk-name"
+                name="name"
                 required
+                maxlength="80"
                 placeholder="Марія"
-                autocomplete="given-name"
+                autocomplete="name"
+                aria-describedby="bk-name-err"
               />
-              <span class="bk-error-msg"
+              <span class="bk-error-msg" id="bk-name-err"
                 >Введіть ваше ім'я (мінімум 2 символи)</span
               >
             </div>
@@ -4928,13 +4940,15 @@
               <input
                 type="tel"
                 id="bk-phone"
-                inputmode="numeric"
+                name="phone"
+                inputmode="tel"
                 required
                 placeholder="+380 XX XXX XX XX"
                 autocomplete="tel"
                 value="+380 "
+                aria-describedby="bk-phone-err"
               />
-              <span class="bk-error-msg">Введіть номер: +380 XX XXX XX XX</span>
+              <span class="bk-error-msg" id="bk-phone-err">Введіть номер: +380 XX XXX XX XX</span>
             </div>
           </div>
           <div class="bk-row">
@@ -4947,7 +4961,7 @@
             </div>
             <div class="bk-field">
               <label for="bk-breed">Порода</label>
-              <input type="text" id="bk-breed" placeholder="Лабрадор..." />
+              <input type="text" id="bk-breed" maxlength="80" placeholder="Лабрадор..." />
             </div>
           </div>
           <div class="bk-row">
@@ -4971,10 +4985,16 @@
             <textarea
               id="bk-comment"
               rows="3"
+              maxlength="1000"
               placeholder="Будь-яка додаткова інформація..."
             ></textarea>
           </div>
-          <div id="bk-send-error" class="bk-send-error"></div>
+          <!-- Honeypot: off-screen field that people never see; bots that fill it get a fake success -->
+          <div class="bk-hp" aria-hidden="true">
+            <label for="bk-website">Не заповнюйте це поле</label>
+            <input type="text" id="bk-website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+          <div id="bk-send-error" class="bk-send-error" role="alert"></div>
           <button type="submit" class="dc-btn dc-btn-primary bk-submit">
             <span id="bk-btn-text" data-dc="grooming_page.booking.submit">Надіслати заявку</span>
             <span class="dc-btn-arrow">
@@ -5412,10 +5432,6 @@
     </script>
 
     <script>
-      /* Serverless proxy that holds the Telegram bot token server-side.
-         Same-origin: this page and /api are one Vercel deployment. */
-      const TELEGRAM_PROXY_URL = "/api/send-telegram";
-
       /* ── Sync з адмінки (localStorage) ── */
       (function () {
         const EXTRA_ICONS = [
@@ -5607,6 +5623,7 @@
           /* texts, links and photos marked with data-dc-* attributes */
           DCContent.bind(document, data);
           DCContent.applySeo(data.grooming_page.seo);
+          bkContactPhone = ((data.contacts.grooming || {}).phones || []).filter(Boolean)[0] || "";
           const grm = data.grooming;
           const meta = data.grooming_meta;
 
@@ -5902,8 +5919,22 @@
         });
 
         /* ── Booking modal ── */
+        var bkOpener = null;
+        var bkContactPhone = ""; /* set in initGroomingPage, shown when sending fails */
+        var bkSubmitLabel = null;
+
+        /* Earliest choosable time: now, rounded up to the next quarter hour (local time). */
+        function bkMinDate() {
+          var d = new Date(Date.now() + 15 * 60000);
+          d.setMinutes(Math.floor(d.getMinutes() / 15) * 15, 0, 0);
+          var p = function (n) { return String(n).padStart(2, "0"); };
+          return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
+            "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+        }
+
         function bkOpen() {
           var modal = document.getElementById("booking-modal");
+          bkOpener = document.activeElement;
           modal.classList.add("open");
           modal.setAttribute("aria-hidden", "false");
           document.body.style.overflow = "hidden";
@@ -5920,8 +5951,15 @@
           if (errEl) errEl.style.display = "none";
           var btn = document.querySelector(".bk-submit");
           if (btn) btn.disabled = false;
-          document.getElementById("bk-btn-text").textContent =
-            "Надіслати заявку";
+          /* the label is admin content (data-dc); put back what was there before "Надсилаємо…" */
+          if (bkSubmitLabel)
+            document.getElementById("bk-btn-text").textContent = bkSubmitLabel;
+          document.getElementById("bk-datetime").min = bkMinDate();
+          /* focus into the dialog; on touch screens the dialog itself, so no keyboard pops up */
+          var first = matchMedia("(pointer: coarse)").matches
+            ? modal.querySelector(".bk-modal")
+            : document.getElementById("bk-name");
+          setTimeout(function () { first.focus(); }, 50);
         }
         window.bkOpen = bkOpen;
 
@@ -5930,6 +5968,8 @@
           modal.classList.remove("open");
           modal.setAttribute("aria-hidden", "true");
           document.body.style.overflow = "";
+          if (bkOpener && bkOpener.focus && document.contains(bkOpener)) bkOpener.focus();
+          bkOpener = null;
         }
         window.bkClose = bkClose;
 
@@ -5939,35 +5979,43 @@
             if (e.target === this) bkClose();
           });
         document.addEventListener("keydown", function (e) {
-          if (
-            e.key === "Escape" &&
-            document.getElementById("booking-modal").classList.contains("open")
-          )
+          var modal = document.getElementById("booking-modal");
+          if (!modal.classList.contains("open")) return;
+          if (e.key === "Escape") {
             bkClose();
+            return;
+          }
+          /* keep Tab inside the dialog */
+          if (e.key !== "Tab") return;
+          var box = modal.querySelector(".bk-modal");
+          var f = Array.prototype.filter.call(
+            box.querySelectorAll('button:not([disabled]), input:not([tabindex="-1"]), select, textarea, a[href]'),
+            function (n) { return n.offsetParent !== null; },
+          );
+          if (!f.length) return;
+          var a = f[0], z = f[f.length - 1];
+          if (!box.contains(document.activeElement)) {
+            e.preventDefault();
+            a.focus();
+          } else if (e.shiftKey && document.activeElement === a) {
+            e.preventDefault();
+            z.focus();
+          } else if (!e.shiftKey && document.activeElement === z) {
+            e.preventDefault();
+            a.focus();
+          }
         });
 
-        function bkFormatPhone(raw) {
-          var digits = raw.replace(/\D/g, "");
-          if (digits.startsWith("380")) digits = digits.slice(3);
-          else if (digits.startsWith("0")) digits = digits.slice(1);
-          digits = digits.slice(0, 9);
-          var out = "+380";
-          if (digits.length > 0) out += " " + digits.slice(0, 2);
-          if (digits.length > 2) out += " " + digits.slice(2, 5);
-          if (digits.length > 5) out += " " + digits.slice(5, 7);
-          if (digits.length > 7) out += " " + digits.slice(7, 9);
-          return out;
-        }
-
-        function bkValidPhone(raw) {
-          var digits = raw.replace(/\D/g, "");
-          return /^380\d{9}$/.test(digits);
-        }
+        /* Phone format/validation shared with index.html and the server: assets/js/lead.js */
+        var bkFormatPhone = DCLead.formatPhone;
+        var bkValidPhone = DCLead.isValidPhone;
 
         function bkSetError(fieldId, hasError) {
           var field = document.getElementById(fieldId);
           if (!field) return;
           field.classList.toggle("bk-has-error", hasError);
+          var input = field.querySelector("input");
+          if (input) input.setAttribute("aria-invalid", hasError ? "true" : "false");
         }
 
         function bkValidateName() {
@@ -6021,68 +6069,39 @@
             return;
           }
 
-          var name = document.getElementById("bk-name").value.trim();
-          var phone = document.getElementById("bk-phone").value.trim();
-          var pet = document.getElementById("bk-pet").value;
-          var breed = document.getElementById("bk-breed").value.trim();
-          var service = document.getElementById("bk-service").value;
-          var dt = document.getElementById("bk-datetime").value;
-          var comment = document.getElementById("bk-comment").value.trim();
-
-          var dtStr = dt
-            ? new Date(dt).toLocaleString("uk-UA", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "не вказано";
-
-          /* Plain text — no parse_mode to avoid Markdown breaking on +, _, etc. */
-          var text =
-            "📋 Нова заявка на грумінг\n\n" +
-            "👤 Ім'я: " +
-            name +
-            "\n" +
-            "📞 Телефон: " +
-            phone +
-            "\n" +
-            "🐾 Тваринка: " +
-            pet +
-            (breed ? " (" + breed + ")" : "") +
-            "\n" +
-            "✂️ Послуга: " +
-            service +
-            "\n" +
-            "📅 Дата: " +
-            dtStr +
-            "\n" +
-            (comment ? "💬 Коментар: " + comment + "\n" : "");
+          /* raw fields; the server validates them again and builds the Telegram message */
+          var lead = {
+            page: "grooming",
+            name: document.getElementById("bk-name").value.trim(),
+            phone: document.getElementById("bk-phone").value.trim(),
+            pet: document.getElementById("bk-pet").value,
+            breed: document.getElementById("bk-breed").value.trim(),
+            service: document.getElementById("bk-service").value,
+            date: document.getElementById("bk-datetime").value,
+            message: document.getElementById("bk-comment").value.trim(),
+            website: document.getElementById("bk-website").value,
+          };
 
           var btnText = document.getElementById("bk-btn-text");
           var btn = document.querySelector(".bk-submit");
           var errEl = document.getElementById("bk-send-error");
           errEl.style.display = "none";
-          var btnLabel = btnText.textContent;
+          errEl.textContent = "";
+          if (bkSubmitLabel === null) bkSubmitLabel = btnText.textContent;
           btnText.textContent = "Надсилаємо…";
           btn.disabled = true;
 
           try {
-            var res = await fetch(TELEGRAM_PROXY_URL, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ text: text }),
-            });
-            var data = await res.json();
-            if (!res.ok) throw new Error(data.error || "Помилка API");
+            await DCLead.send(lead);
+            btnText.textContent = bkSubmitLabel;
             bkShowSuccess();
           } catch (err) {
-            console.error("Telegram sendMessage error:", err);
-            btnText.textContent = btnLabel;
+            console.error(err);
+            btnText.textContent = bkSubmitLabel;
             btn.disabled = false;
             errEl.textContent =
-              "Не вдалося надіслати: " + (err.message || "невідома помилка");
+              "Не вдалося надіслати заявку. Спробуйте ще раз" +
+              (bkContactPhone ? " або зателефонуйте нам: " + bkContactPhone + "." : " або зателефонуйте нам.");
             errEl.style.display = "block";
           }
         }

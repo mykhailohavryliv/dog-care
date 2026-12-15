@@ -23,8 +23,14 @@ vercel dev        # serves static files + api/*.js the same way production does
 ```
 
 or simply open the HTML files directly in a browser (Firestore/Telegram features need network access
-either way; there's no local mock). There is no lint or test command — verify changes by opening the
-page in a browser and exercising the flow manually.
+either way; there's no local mock). Unit tests (Node's built-in runner, no dependencies) cover the
+lead pipeline — `assets/js/lead.js` and `api/send-telegram.js`:
+
+```
+node --test 'tests/*.test.js'
+```
+
+Everything else is verified by opening the page in a browser and exercising the flow.
 
 ## Deployment
 
@@ -116,8 +122,13 @@ This is the part that isn't obvious from reading any single file:
 - Firebase project id is `dog-care-9aef2`; the config object (apiKey etc.) is intentionally public
   client config — that's expected for Firebase web apps and is not a secret by itself, but Firestore
   security rules (`firestore.rules`) are what actually gate writes.
-- The booking/contact form flow calls `/api/send-telegram` (same-origin on Vercel) rather than
-  hitting the Telegram API directly, so the bot token stays server-side.
+- **Leads.** Both booking forms post raw fields (`{ page, name, phone, pet, breed, service, date,
+  message, website }`) to `/api/send-telegram` (same-origin on Vercel), so the bot token stays
+  server-side. The function validates them again, builds the Telegram message itself and escapes
+  every value; it rejects a foreign/missing `Origin`, fakes success for the `website` honeypot and
+  limits each IP to 5 leads per 10 minutes per instance. Phone formatting/validation, limits and the
+  message format live in one file, `assets/js/lead.js` (`window.DCLead` on the pages, `require` in
+  the function) — don't add another phone formatter to a page.
 
 To add an editable field: add it with its current value to the defaults in `site-content.js`, read
 it on the page (`SITE.<key>…` in `index.html`, a `data-dc-*` attribute in `grooming.html`), and add a

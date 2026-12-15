@@ -4474,6 +4474,20 @@
         margin-top: 4px;
         font-weight: 600;
       }
+      .lead-count {
+        font-size: 12px;
+        color: var(--ink-3);
+        text-align: right;
+        padding-right: 18px;
+      }
+      /* Honeypot field: off-screen, not display:none (some bots skip hidden inputs) */
+      .lead-hp {
+        position: absolute;
+        left: -10000px;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
     </style>
   </head>
   <body>
@@ -4517,6 +4531,7 @@
       } catch (e) {}
     </script>
     <script src="assets/js/site-content.js"></script>
+    <script src="assets/js/lead.js"></script>
     <script
       src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"
       crossorigin="anonymous"
@@ -4532,9 +4547,6 @@
     <script type="text/babel" data-presets="react">
       // Dog Care — shared components
       const { useState, useEffect, useRef } = React;
-      // Serverless proxy that holds the Telegram bot token server-side.
-      // Same-origin: this page and /api are one Vercel deployment.
-      const TELEGRAM_PROXY_URL = "/api/send-telegram";
 
       // Editable content: admin.html → Firestore site_content, merged with the defaults in
       // assets/js/site-content.js. Rendered from the localStorage cache first, then re-rendered
@@ -5797,36 +5809,8 @@
       function ContactForm() {
         const C = SITE.home.contact;
         const services = (C.services || []).filter(Boolean);
-        const [data, setData] = useState({
-          name: "",
-          phone: "+380 ",
-          pet: "",
-          service: services[0] || "",
-          message: "",
-        });
-        const [sent, setSent] = useState(false);
-        const [sending, setSending] = useState(false);
-        const [errors, setErrors] = useState({});
-
-        async function submit(e) {
-          e.preventDefault();
-          const errs = validateLeadForm(data);
-          if (Object.keys(errs).length) {
-            setErrors(errs);
-            return;
-          }
-          setErrors({});
-          setSending(true);
-          try {
-            await sendLead(data);
-            setSending(false);
-            setSent(true);
-          } catch (err) {
-            console.error("Telegram error:", err);
-            setSending(false);
-            setErrors({ send: SEND_ERROR });
-          }
-        }
+        const form = useLeadForm(services[0] || "");
+        const { data, sent, sending } = form;
         return (
           <section
             className="dc-section dc-section-yellow dc-section-with-wave dc-contact-section"
@@ -5878,93 +5862,14 @@
                     </div>
                   )}
                 </div>
-                <form className="dc-form" onSubmit={submit}>
-                  <div className="dc-form-row">
-                    <div>
-                      <div className="dc-input-wrap">
-                        <span className="dc-input-label">Ваше ім'я *</span>
-                        <input
-                          className={`dc-input${errors.name ? " dc-input-err" : ""}`}
-                          placeholder="Наталя"
-                          value={data.name}
-                          onChange={(e) => {
-                            setData({ ...data, name: e.target.value });
-                            setErrors({ ...errors, name: "" });
-                          }}
-                        />
-                      </div>
-                      {errors.name && (
-                        <div className="lead-err">{errors.name}</div>
-                      )}
-                    </div>
-                    <div>
-                      <div className="dc-input-wrap">
-                        <span className="dc-input-label">Телефон *</span>
-                        <input
-                          type="tel"
-                          inputMode="numeric"
-                          className={`dc-input${errors.phone ? " dc-input-err" : ""}`}
-                          placeholder="+380 XX XXX XX XX"
-                          value={data.phone}
-                          onFocus={() => {
-                            if (!data.phone)
-                              setData({ ...data, phone: "+380 " });
-                          }}
-                          onChange={(e) => {
-                            setData({
-                              ...data,
-                              phone: formatPhone(e.target.value),
-                            });
-                            setErrors({ ...errors, phone: "" });
-                          }}
-                        />
-                      </div>
-                      {errors.phone && (
-                        <div className="lead-err">{errors.phone}</div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="dc-input-wrap">
-                    <span className="dc-input-label">Кличка та порода</span>
-                    <input
-                      className="dc-input"
-                      placeholder="Рекс, лабрадор · 1 рік"
-                      value={data.pet}
-                      onChange={(e) =>
-                        setData({ ...data, pet: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="dc-input-wrap">
-                    <span className="dc-input-label">Що цікавить</span>
-                    <div className="dc-pill-row">
-                      {services.map((s) => (
-                        <button
-                          type="button"
-                          key={s}
-                          className={
-                            "dc-pill" + (data.service === s ? " active" : "")
-                          }
-                          onClick={() => setData({ ...data, service: s })}
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="dc-input-wrap">
-                    <span className="dc-input-label">
-                      Коротко про вашого хвостика
-                    </span>
-                    <textarea
-                      className="dc-input"
-                      placeholder="Тягне повідок, гавкає на велосипедистів…"
-                      value={data.message}
-                      onChange={(e) =>
-                        setData({ ...data, message: e.target.value })
-                      }
-                    />
-                  </div>
+                <form className="dc-form" onSubmit={form.submit} noValidate>
+                  <LeadFields
+                    form={form}
+                    idPrefix="contact"
+                    services={services}
+                    withMessage
+                    nameRow
+                  />
                   <button
                     type="submit"
                     className="dc-form-submit"
@@ -5978,16 +5883,17 @@
                       </React.Fragment>
                     )}
                   </button>
-                  {errors.send && <div className="lead-err">{errors.send}</div>}
+                  <LeadSendError form={form} />
                 </form>
                 {sent && (
-                  <div className="dc-form-success">
+                  <div className="dc-form-success" role="status">
                     <div className="dc-success-icon">
                       <svg
                         width="36"
                         height="36"
                         viewBox="0 0 24 24"
                         fill="none"
+                        aria-hidden="true"
                       >
                         <path
                           d="M5 12.5L10 17.5L19 7.5"
@@ -6024,8 +5930,9 @@
                       />
                     </p>
                     <button
+                      type="button"
                       className="dc-btn dc-btn-ghost"
-                      onClick={() => setSent(false)}
+                      onClick={() => form.reset()}
                     >
                       Записати ще одного хвостика
                     </button>
@@ -6164,134 +6071,354 @@
         buttonShape: "pill",
       }; /*EDITMODE-END*/
 
-      function formatPhone(raw) {
-        let digits = raw.replace(/\D/g, "");
-        if (digits.startsWith("380")) digits = digits.slice(3);
-        // pasted full number lands after the existing "+380 " prefix
-        if (digits.startsWith("380") && digits.length > 9)
-          digits = digits.slice(3);
-        if (digits.startsWith("0")) digits = digits.slice(1);
-        digits = digits.slice(0, 9);
-        let out = "+380";
-        if (digits.length > 0) out += " " + digits.slice(0, 2);
-        if (digits.length > 2) out += " " + digits.slice(2, 5);
-        if (digits.length > 5) out += " " + digits.slice(5, 7);
-        if (digits.length > 7) out += " " + digits.slice(7, 9);
-        return out;
-      }
+      // ── Lead forms (contact section + sign-up popup) ──
+      // Phone formatting/validation and the request live in assets/js/lead.js (DCLead), shared
+      // with grooming.html and the /api/send-telegram function, which builds the message itself.
 
-      function escapeHtml(v) {
-        return String(v)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
+      function sendErrorText() {
+        const phone = SITE.contacts.school.phone;
+        return (
+          "Не вдалося надіслати заявку. Спробуйте ще раз" +
+          (phone ? ` або зателефонуйте нам: ${phone}.` : " або зателефонуйте нам.")
+        );
       }
-
-      async function sendLead(data) {
-        const text = [
-          "🐾 <b>Нова заявка — Dog Care</b>",
-          "",
-          `👤 <b>Ім'я:</b> ${escapeHtml(data.name)}`,
-          `📞 <b>Телефон:</b> ${escapeHtml(data.phone)}`,
-          `🐕 <b>Вихованець:</b> ${escapeHtml(data.pet || "—")}`,
-          `📋 <b>Послуга:</b> ${escapeHtml(data.service)}`,
-          `💬 <b>Повідомлення:</b> ${escapeHtml(data.message || "—")}`,
-        ].join("\n");
-        const res = await fetch(TELEGRAM_PROXY_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, parseMode: "HTML" }),
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-      }
-
-      const SEND_ERROR =
-        "Не вдалося надіслати заявку. Спробуйте ще раз або зателефонуйте нам.";
 
       function validateLeadForm(data) {
         const errors = {};
-        if (!data.name.trim() || data.name.trim().length < 2)
+        if (data.name.trim().length < 2)
           errors.name = "Введіть ім'я (мінімум 2 символи)";
-        const phone = data.phone.replace(/[\s\-()]/g, "");
-        if (!phone || phone === "+380" || !/^\+380\d{9}$/.test(phone))
+        if (!DCLead.isValidPhone(data.phone))
           errors.phone = "Введіть номер: +380 XX XXX XX XX";
         return errors;
+      }
+
+      // Form state shared by ContactForm and LeadModal.
+      function useLeadForm(defaultService) {
+        const blank = (service) => ({
+          name: "",
+          phone: "+380 ",
+          pet: "",
+          service: service || defaultService,
+          message: "",
+          website: "", // honeypot, see LeadFields
+        });
+        const [data, setData] = useState(() => blank());
+        const [errors, setErrors] = useState({});
+        const [sent, setSent] = useState(false);
+        const [sending, setSending] = useState(false);
+        const formRef = useRef(null);
+
+        function set(key, value) {
+          setData((d) => ({ ...d, [key]: value }));
+          if (errors[key]) setErrors((e) => ({ ...e, [key]: "" }));
+        }
+
+        async function submit(e) {
+          e.preventDefault();
+          formRef.current = e.currentTarget;
+          const errs = validateLeadForm(data);
+          if (Object.keys(errs).length) {
+            setErrors(errs);
+            // focus the first invalid field (after the error text is rendered)
+            const first = errs.name ? "name" : "phone";
+            setTimeout(() => {
+              const el = formRef.current && formRef.current.querySelector(`[name="${first}"]`);
+              if (el) el.focus();
+            });
+            return;
+          }
+          setErrors({});
+          setSending(true);
+          try {
+            await DCLead.send({ page: "home", ...data });
+            setSent(true);
+          } catch (err) {
+            console.error(err);
+            setErrors({ send: sendErrorText() });
+          } finally {
+            setSending(false);
+          }
+        }
+
+        // New lead: the same owner may be signing up another dog, so keep the contact details.
+        function reset({ keepContact = true, service } = {}) {
+          setData((d) => ({
+            ...blank(service),
+            ...(keepContact ? { name: d.name, phone: d.phone } : {}),
+          }));
+          setErrors({});
+          setSent(false);
+        }
+
+        return { data, set, errors, sent, sending, submit, reset };
+      }
+
+      function LeadFields({ form, idPrefix, services, withMessage, nameRow }) {
+        const { data, set, errors } = form;
+        const id = (k) => `${idPrefix}-${k}`;
+        const L = DCLead.LIMITS;
+        const errProps = (k) =>
+          errors[k]
+            ? { "aria-invalid": true, "aria-describedby": id(k) + "-err" }
+            : { "aria-invalid": false };
+        const errText = (k) =>
+          errors[k] && (
+            <div className="lead-err" id={id(k) + "-err"} role="alert">
+              {errors[k]}
+            </div>
+          );
+
+        const name = (
+          <div>
+            <div className="dc-input-wrap">
+              <label className="dc-input-label" htmlFor={id("name")}>
+                Ваше ім'я *
+              </label>
+              <input
+                id={id("name")}
+                name="name"
+                autoComplete="name"
+                required
+                maxLength={L.name}
+                className={`dc-input${errors.name ? " dc-input-err" : ""}`}
+                placeholder="Наталя"
+                value={data.name}
+                onChange={(e) => set("name", e.target.value)}
+                {...errProps("name")}
+              />
+            </div>
+            {errText("name")}
+          </div>
+        );
+        const phone = (
+          <div>
+            <div className="dc-input-wrap">
+              <label className="dc-input-label" htmlFor={id("phone")}>
+                Телефон *
+              </label>
+              <input
+                id={id("phone")}
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                className={`dc-input${errors.phone ? " dc-input-err" : ""}`}
+                placeholder="+380 XX XXX XX XX"
+                value={data.phone}
+                onFocus={() => {
+                  if (!data.phone) set("phone", "+380 ");
+                }}
+                onChange={(e) => set("phone", DCLead.formatPhone(e.target.value))}
+                {...errProps("phone")}
+              />
+            </div>
+            {errText("phone")}
+          </div>
+        );
+
+        return (
+          <>
+            {nameRow ? (
+              <div className="dc-form-row">
+                {name}
+                {phone}
+              </div>
+            ) : (
+              <>
+                {name}
+                {phone}
+              </>
+            )}
+            <div className="dc-input-wrap">
+              <label className="dc-input-label" htmlFor={id("pet")}>
+                Кличка та порода
+              </label>
+              <input
+                id={id("pet")}
+                name="pet"
+                maxLength={L.pet}
+                className="dc-input"
+                placeholder="Рекс, лабрадор · 1 рік"
+                value={data.pet}
+                onChange={(e) => set("pet", e.target.value)}
+              />
+            </div>
+            <div className="dc-input-wrap" role="group" aria-labelledby={id("service-label")}>
+              <span className="dc-input-label" id={id("service-label")}>
+                Що цікавить
+              </span>
+              <div className="dc-pill-row">
+                {services.map((s) => (
+                  <button
+                    type="button"
+                    key={s}
+                    aria-pressed={data.service === s}
+                    className={"dc-pill" + (data.service === s ? " active" : "")}
+                    onClick={() => set("service", s)}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {withMessage && (
+              <div className="dc-input-wrap">
+                <label className="dc-input-label" htmlFor={id("message")}>
+                  Коротко про вашого хвостика
+                </label>
+                <textarea
+                  id={id("message")}
+                  name="message"
+                  maxLength={L.message}
+                  aria-describedby={id("message-count")}
+                  className="dc-input"
+                  placeholder="Тягне повідок, гавкає на велосипедистів…"
+                  value={data.message}
+                  onChange={(e) => set("message", e.target.value)}
+                />
+                <div
+                  className="lead-count"
+                  id={id("message-count")}
+                  hidden={data.message.length < L.message * 0.8}
+                >
+                  {data.message.length} / {L.message}
+                </div>
+              </div>
+            )}
+            {/* Honeypot: hidden from people and screen readers; bots that fill every field
+                get a fake success from the server. */}
+            <div className="lead-hp" aria-hidden="true">
+              <label htmlFor={id("website")}>Не заповнюйте це поле</label>
+              <input
+                id={id("website")}
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={data.website}
+                onChange={(e) => set("website", e.target.value)}
+              />
+            </div>
+          </>
+        );
+      }
+
+      function LeadSendError({ form }) {
+        return (
+          form.errors.send && (
+            <div className="lead-err" role="alert">
+              {form.errors.send}
+            </div>
+          )
+        );
+      }
+
+      // Modal dialog behaviour: focus the first field on open, keep Tab inside,
+      // close on Escape, give focus back to the button that opened it.
+      function useDialog(open, ref, onClose) {
+        useEffect(() => {
+          if (!open) return;
+          const opener = document.activeElement;
+          const el = ref.current;
+          const focusables = () =>
+            Array.from(
+              el.querySelectorAll(
+                'a[href], button:not([disabled]), input:not([tabindex="-1"]), textarea, select, [tabindex]:not([tabindex="-1"])',
+              ),
+            ).filter((n) => n.offsetParent !== null);
+          // On touch screens focusing a field would pop the keyboard over the dialog,
+          // so focus the dialog itself there.
+          const first = matchMedia("(pointer: coarse)").matches
+            ? el
+            : el.querySelector("input:not([tabindex='-1'])") || focusables()[0];
+          if (first) first.focus();
+          const onKey = (e) => {
+            if (e.key === "Escape") {
+              onClose();
+              return;
+            }
+            if (e.key !== "Tab") return;
+            const f = focusables();
+            if (!f.length) return;
+            const a = f[0];
+            const z = f[f.length - 1];
+            if (!el.contains(document.activeElement)) {
+              e.preventDefault();
+              a.focus();
+            } else if (e.shiftKey && document.activeElement === a) {
+              e.preventDefault();
+              z.focus();
+            } else if (!e.shiftKey && document.activeElement === z) {
+              e.preventDefault();
+              a.focus();
+            }
+          };
+          document.addEventListener("keydown", onKey);
+          return () => {
+            document.removeEventListener("keydown", onKey);
+            if (opener && opener.focus && document.contains(opener)) opener.focus();
+          };
+        }, [open]);
       }
 
       function LeadModal() {
         const L = SITE.home.lead;
         const SERVICES = (L.services || []).filter(Boolean);
-        const empty = {
-          name: "",
-          phone: "+380 ",
-          pet: "",
-          service: SERVICES[0] || "",
-          message: "",
-        };
+        const form = useLeadForm(SERVICES[0] || "");
+        const { data, sent, sending } = form;
         const [open, setOpen] = useState(false);
-        const [data, setData] = useState(empty);
-        const [errors, setErrors] = useState({});
-        const [sent, setSent] = useState(false);
-        const [sending, setSending] = useState(false);
+        const dialogRef = useRef(null);
+        const close = () => setOpen(false);
 
         useEffect(() => {
           window.openLeadModal = (service) => {
-            setData({ ...empty, service: service || empty.service });
-            setErrors({});
-            setSent(false);
+            form.reset({ service: service || SERVICES[0] || "" });
             setOpen(true);
           };
           // Re-bind when the published content arrives with other services.
-        }, [empty.service]);
+        }, [SERVICES[0]]);
 
         useEffect(() => {
           lockScroll(open);
           return () => lockScroll(false);
         }, [open]);
 
-        useEffect(() => {
-          const onKey = (e) => {
-            if (e.key === "Escape") setOpen(false);
-          };
-          document.addEventListener("keydown", onKey);
-          return () => document.removeEventListener("keydown", onKey);
-        }, []);
+        useDialog(open, dialogRef, close);
 
-        async function submit(e) {
-          e.preventDefault();
-          const errs = validateLeadForm(data);
-          if (Object.keys(errs).length) {
-            setErrors(errs);
-            return;
+        // The form is replaced by the thank-you text: move focus into it.
+        useEffect(() => {
+          if (sent && dialogRef.current) {
+            const btn = dialogRef.current.querySelector(".lead-success button");
+            if (btn) btn.focus();
           }
-          setErrors({});
-          setSending(true);
-          try {
-            await sendLead(data);
-            setSending(false);
-            setSent(true);
-          } catch (err) {
-            console.error("Telegram error:", err);
-            setSending(false);
-            setErrors({ send: SEND_ERROR });
-          }
-        }
+        }, [sent]);
 
         if (!open) return null;
 
         return (
-          <div className="lead-overlay" onClick={() => setOpen(false)}>
-            <div className="lead-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="lead-overlay" onClick={close}>
+            <div
+              className="lead-modal"
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              tabIndex={-1}
+              aria-labelledby="lead-modal-title"
+              onClick={(e) => e.stopPropagation()}
+            >
               <button
+                type="button"
                 className="lead-modal-close"
-                onClick={() => setOpen(false)}
+                aria-label="Закрити"
+                onClick={close}
               >
-                ✕
+                <span aria-hidden="true">✕</span>
               </button>
               {sent ? (
-                <div className="lead-success">
-                  <div className="lead-success-icon">🐾</div>
+                <div className="lead-success" role="status">
+                  <div className="lead-success-icon" aria-hidden="true">🐾</div>
                   <h3
+                    id="lead-modal-title"
                     style={{
                       fontFamily: "var(--display)",
                       fontSize: 26,
@@ -6308,8 +6435,9 @@
                     />
                   </p>
                   <button
+                    type="button"
                     className="dc-btn dc-btn-ghost"
-                    onClick={() => setOpen(false)}
+                    onClick={close}
                   >
                     Закрити
                   </button>
@@ -6317,6 +6445,7 @@
               ) : (
                 <>
                   <h3
+                    id="lead-modal-title"
                     style={{
                       fontFamily: "var(--display)",
                       fontSize: 22,
@@ -6335,82 +6464,15 @@
                     {L.text}
                   </p>
                   <form
-                    onSubmit={submit}
+                    onSubmit={form.submit}
+                    noValidate
                     style={{
                       display: "flex",
                       flexDirection: "column",
                       gap: 14,
                     }}
                   >
-                    <div>
-                      <div className="dc-input-wrap">
-                        <span className="dc-input-label">Ваше ім'я *</span>
-                        <input
-                          className={`dc-input${errors.name ? " dc-input-err" : ""}`}
-                          placeholder="Наталя"
-                          value={data.name}
-                          onChange={(e) => {
-                            setData({ ...data, name: e.target.value });
-                            setErrors({ ...errors, name: "" });
-                          }}
-                        />
-                      </div>
-                      {errors.name && (
-                        <div className="lead-err">{errors.name}</div>
-                      )}
-                    </div>
-                    <div>
-                      <div className="dc-input-wrap">
-                        <span className="dc-input-label">Телефон *</span>
-                        <input
-                          type="tel"
-                          inputMode="numeric"
-                          className={`dc-input${errors.phone ? " dc-input-err" : ""}`}
-                          placeholder="+380 XX XXX XX XX"
-                          value={data.phone}
-                          onFocus={() => {
-                            if (!data.phone)
-                              setData({ ...data, phone: "+380 " });
-                          }}
-                          onChange={(e) => {
-                            setData({
-                              ...data,
-                              phone: formatPhone(e.target.value),
-                            });
-                            setErrors({ ...errors, phone: "" });
-                          }}
-                        />
-                      </div>
-                      {errors.phone && (
-                        <div className="lead-err">{errors.phone}</div>
-                      )}
-                    </div>
-                    <div className="dc-input-wrap">
-                      <span className="dc-input-label">Кличка та порода</span>
-                      <input
-                        className="dc-input"
-                        placeholder="Рекс, лабрадор · 1 рік"
-                        value={data.pet}
-                        onChange={(e) =>
-                          setData({ ...data, pet: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className="dc-input-wrap">
-                      <span className="dc-input-label">Що цікавить</span>
-                      <div className="dc-pill-row">
-                        {SERVICES.map((s) => (
-                          <button
-                            type="button"
-                            key={s}
-                            className={`dc-pill${data.service === s ? " active" : ""}`}
-                            onClick={() => setData({ ...data, service: s })}
-                          >
-                            {s}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    <LeadFields form={form} idPrefix="lead" services={SERVICES} />
                     <button
                       type="submit"
                       className="dc-btn dc-btn-primary"
@@ -6425,9 +6487,7 @@
                         </React.Fragment>
                       )}
                     </button>
-                    {errors.send && (
-                      <div className="lead-err">{errors.send}</div>
-                    )}
+                    <LeadSendError form={form} />
                   </form>
                 </>
               )}
@@ -6435,7 +6495,6 @@
           </div>
         );
       }
-
       function App() {
         const [active, setActive] = useState("home");
         const [pastHero, setPastHero] = useState(false);

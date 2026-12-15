@@ -2,12 +2,12 @@
 <html lang="uk">
   <head>
     <meta charset="utf-8" />
-    <title>Dog Care · Грумінг</title>
+    <title>Грумінг собак і котів в Івано-Франківську · Dog Care</title>
     <!-- Static SEO defaults (bots without JS, link previews): keep in sync with `seo` in assets/js/site-content.js -->
     <meta name="description" content="Грумінг-салон Dog Care в Івано-Франківську: гігієнічний догляд, стрижки для собак усіх порід і котів. Перша прозора територія грумінгу — процес видно крізь скляні стіни." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="uk_UA" />
-    <meta property="og:title" content="Dog Care · Грумінг" />
+    <meta property="og:title" content="Грумінг собак і котів в Івано-Франківську · Dog Care" />
     <meta property="og:description" content="Грумінг-салон Dog Care в Івано-Франківську: гігієнічний догляд, стрижки для собак усіх порід і котів. Перша прозора територія грумінгу — процес видно крізь скляні стіни." />
     <meta
       name="viewport"
@@ -5630,7 +5630,7 @@
           const { data } = await DCContent.load(["grooming", "grooming_meta", "contacts", "socials", "grooming_page"]).ready;
           /* texts, links and photos marked with data-dc-* attributes */
           DCContent.bind(document, data);
-          DCContent.applySeo(data.grooming_page.seo);
+          DCContent.applySeo(data.grooming_page.seo, { contacts: data.contacts, page: "grooming" });
           bkContactPhone = ((data.contacts.grooming || {}).phones || []).filter(Boolean)[0] || "";
           const grm = data.grooming;
           const meta = data.grooming_meta;

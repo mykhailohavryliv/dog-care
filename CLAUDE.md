@@ -35,8 +35,10 @@ Everything else is verified by opening the page in a browser and exercising the 
 ## Deployment
 
 Single Vercel project (see `.vercel/project.json`, project name `dog-care`). Vercel serves the root
-HTML/assets as static files and auto-detects `api/*.js` as serverless functions. `vercel.json` only
-adds security headers (no framing, nosniff, `noindex` for `admin.html`); `.vercelignore` keeps
+HTML/assets as static files and auto-detects `api/*.js` as serverless functions. `vercel.json` adds
+security headers (no framing, nosniff, `noindex` for `admin.html`) and rewrites `/robots.txt` and
+`/sitemap.xml` to `api/seo.js`, which builds them from the request host (add new public pages to its
+`PAGES`); `.vercelignore` keeps
 `legacy/`, `tests/`, docs and `firestore.rules` out of the deployment — add new non-site files there.
 
 ```

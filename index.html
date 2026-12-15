@@ -2,12 +2,12 @@
 <html lang="uk">
   <head>
     <meta charset="utf-8" />
-    <title>Dog Care</title>
+    <title>Dog Care — дресирування, зооготель і грумінг в Івано-Франківську</title>
     <!-- Static SEO defaults (bots without JS, link previews): keep in sync with `seo` in assets/js/site-content.js -->
     <meta name="description" content="Dog Care — школа тренувань для собак, зооготель і грумінг в Івано‑Франківську. Виховуємо щасливих хвостиків і спокійних господарів без криків і стресу." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="uk_UA" />
-    <meta property="og:title" content="Dog Care" />
+    <meta property="og:title" content="Dog Care — дресирування, зооготель і грумінг в Івано-Франківську" />
     <meta property="og:description" content="Dog Care — школа тренувань для собак, зооготель і грумінг в Івано‑Франківську. Виховуємо щасливих хвостиків і спокійних господарів без криків і стресу." />
     <meta
       name="viewport"
@@ -4571,7 +4571,7 @@
       // once Firestore answers (with ?preview=1 a signed-in admin sees drafts instead).
       const CONTENT_LOAD = DCContent.load(["services", "trainers", "pricing", "socials", "contacts", "home"]);
       const SITE = CONTENT_LOAD.data;
-      DCContent.applySeo(SITE.home.seo);
+      DCContent.applySeo(SITE.home.seo, { contacts: SITE.contacts, page: "home" });
 
       // Admin-edited titles: *word* → <em>, **word** → <strong>, new line → <br />
       function Rich({ text, emClass }) {
@@ -6776,7 +6776,7 @@
       root.render(<App />);
       CONTENT_LOAD.ready.then(({ changed }) => {
         if (changed.length) root.render(<App />);
-        DCContent.applySeo(SITE.home.seo);
+        DCContent.applySeo(SITE.home.seo, { contacts: SITE.contacts, page: "home" });
       });
     </script>
   </body>

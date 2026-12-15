@@ -548,7 +548,7 @@
   // index.html texts by section. Titles: *word* = accent, \n = line break.
   const HOME = {
     "seo": {
-      "title": "Dog Care",
+      "title": "Dog Care — дресирування, зооготель і грумінг в Івано-Франківську",
       "description": "Dog Care — школа тренувань для собак, зооготель і грумінг в Івано‑Франківську. Виховуємо щасливих хвостиків і спокійних господарів без криків і стресу.",
       "ogImage": ""
     },
@@ -838,7 +838,7 @@
   // publishes one, the page keeps reading the legacy grm_photos collection.
   const GROOMING_PAGE = {
     "seo": {
-      "title": "Dog Care · Грумінг",
+      "title": "Грумінг собак і котів в Івано-Франківську · Dog Care",
       "description": "Грумінг-салон Dog Care в Івано-Франківську: гігієнічний догляд, стрижки для собак усіх порід і котів. Перша прозора територія грумінгу — процес видно крізь скляні стіни.",
       "ogImage": ""
     },
@@ -1333,8 +1333,64 @@
   // Instagram handle without @ (accepts a full URL too)
   // <title>, description and Open Graph tags from a page's `seo` block. Search engines that run JS see
   // these; link previews (Telegram, Facebook) read the static defaults written in each page's <head>.
-  function applySeo(seo) {
+  // "Пн–Нд · 8:00 — 21:00" → "Mo-Su 08:00-21:00" (schema.org openingHours); "" if not that shape.
+  function openingHours(text) {
+    const days = { пн: "Mo", вт: "Tu", ср: "We", чт: "Th", пт: "Fr", сб: "Sa", нд: "Su" };
+    const m = String(text || "")
+      .toLowerCase()
+      .match(/^\s*(пн|вт|ср|чт|пт|сб|нд)\s*[–—-]\s*(пн|вт|ср|чт|пт|сб|нд)\D*?(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})\s*$/);
+    if (!m) return "";
+    const t = (h, mm) => h.padStart(2, "0") + ":" + mm;
+    return days[m[1]] + "-" + days[m[2]] + " " + t(m[3], m[4]) + "-" + t(m[5], m[6]);
+  }
+
+  // schema.org LocalBusiness for search engines, from the editable contacts.
+  function businessLd(contacts, page) {
+    const c = contacts || {};
+    const g = page === "grooming";
+    const phones = g ? ((c.grooming || {}).phones || []).filter(Boolean) : [(c.school || {}).phone].filter(Boolean);
+    const ld = {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: g ? "Dog Care · Грумінг" : "Dog Care",
+      url: location.origin + (g ? "/grooming.html" : "/"),
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: c.address || undefined,
+        addressLocality: c.city || undefined,
+        addressCountry: "UA",
+      },
+      telephone: phones[0] || undefined,
+      email: c.email || undefined,
+      openingHours: (!g && openingHours((c.school || {}).hours)) || undefined,
+    };
+    return JSON.stringify(ld);
+  }
+
+  // Page <head>: title, description, share card, canonical URL and LocalBusiness data.
+  // opts: { contacts, page: "home" | "grooming" }
+  function applySeo(seo, opts) {
     if (!seo || typeof document === "undefined") return;
+    const head = document.head;
+    // canonical: this page without query (?preview=1) or hash; "/index.html" → "/"
+    const canonical = location.origin + location.pathname.replace(/\/index\.html$/, "/");
+    let link = head.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "canonical";
+      head.appendChild(link);
+    }
+    link.href = canonical;
+    if (opts && opts.contacts) {
+      let ld = document.getElementById("dc-ld");
+      if (!ld) {
+        ld = document.createElement("script");
+        ld.type = "application/ld+json";
+        ld.id = "dc-ld";
+        head.appendChild(ld);
+      }
+      ld.textContent = businessLd(opts.contacts, opts.page);
+    }
     if (seo.title) document.title = seo.title;
     const meta = (attr, name, value) => {
       if (!value) return; // empty field: keep the static default from <head>
@@ -1349,6 +1405,7 @@
     meta("name", "description", seo.description);
     meta("property", "og:title", seo.title);
     meta("property", "og:description", seo.description);
+    meta("property", "og:url", canonical);
     let img = "";
     const u = seo.ogImage ? safeUrl(seo.ogImage) : "";
     try {
@@ -1637,6 +1694,7 @@
     igHandle,
     youtubeId,
     applySeo,
+    openingHours,
     bind,
   };
 })();

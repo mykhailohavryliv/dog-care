@@ -1268,6 +1268,20 @@
           ],
         },
         {
+          id: "seo",
+          title: "SEO і превʼю посилань",
+          desc: "Назва вкладки браузера, опис для пошуковиків, картинка для соцмереж",
+          doc: "home",
+          path: "seo",
+          preview: "index.html?preview=1",
+          fields: [
+            { type: "info", text: "Google бачить ці поля після публікації. Превʼю посилань у Telegram / Facebook бере статичні значення з HTML-коду сторінки — щоб змінити їх там, потрібна правка коду." },
+            { key: "title", label: "Заголовок сторінки", hint: "До ~60 символів." },
+            { key: "description", type: "textarea", label: "Опис", rows: 3, hint: "До ~160 символів." },
+            { key: "ogImage", type: "image", label: "Картинка для соцмереж", aspect: "1.91 / 1", maxSize: 1200, hint: "1200×630 px." },
+          ],
+        },
+        {
           id: "footer",
           title: "Футер",
           desc: "Контакти й соцмережі — у вкладці «Контакти»",
@@ -1702,6 +1716,20 @@
           ],
         },
         {
+          id: "seo",
+          title: "SEO і превʼю посилань",
+          desc: "Назва вкладки браузера, опис для пошуковиків, картинка для соцмереж",
+          doc: "grooming_page",
+          path: "seo",
+          preview: "grooming.html?preview=1",
+          fields: [
+            { type: "info", text: "Google бачить ці поля після публікації. Превʼю посилань у Telegram / Facebook бере статичні значення з HTML-коду сторінки — щоб змінити їх там, потрібна правка коду." },
+            { key: "title", label: "Заголовок сторінки", hint: "До ~60 символів." },
+            { key: "description", type: "textarea", label: "Опис", rows: 3, hint: "До ~160 символів." },
+            { key: "ogImage", type: "image", label: "Картинка для соцмереж", aspect: "1.91 / 1", maxSize: 1200, hint: "1200×630 px." },
+          ],
+        },
+        {
           id: "booking",
           title: "Форма запису на грумінг",
           doc: "grooming_page",
@@ -1811,6 +1839,7 @@
     home: {
       page: "index.html",
       sectionLabels: {
+        seo: "SEO",
         nav: "меню",
         hero: "hero",
         about: "про школу",
@@ -1836,6 +1865,7 @@
     grooming_page: {
       page: "grooming.html",
       sectionLabels: {
+        seo: "SEO",
         hero: "hero",
         bento: "чому Dog Care",
         rules: "правила",

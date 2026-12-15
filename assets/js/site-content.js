@@ -549,6 +549,11 @@
   };
   // index.html texts by section. Titles: *word* = accent, \n = line break.
   const HOME = {
+    "seo": {
+      "title": "Dog Care",
+      "description": "Dog Care — школа тренувань для собак, зооготель і грумінг в Івано‑Франківську. Виховуємо щасливих хвостиків і спокійних господарів без криків і стресу.",
+      "ogImage": ""
+    },
     "nav": {
       "services": "Послуги",
       "grooming": "Грумінг",
@@ -838,6 +843,11 @@
   // grooming.html texts and photos. `gallery` ([{url, alt}]) is deliberately absent: until an admin
   // publishes one, the page keeps reading the legacy grm_photos collection.
   const GROOMING_PAGE = {
+    "seo": {
+      "title": "Dog Care · Грумінг",
+      "description": "Грумінг-салон Dog Care в Івано-Франківську: гігієнічний догляд, стрижки для собак усіх порід і котів. Перша прозора територія грумінгу — процес видно крізь скляні стіни.",
+      "ogImage": ""
+    },
     "hero": {
       "title": "DOG CARE — перша прозора територія *грумінгу*",
       "ctaPrimary": "Записатись",
@@ -1325,6 +1335,32 @@
     return safeUrl(c.mapUrl) || "https://maps.google.com/?q=" + encodeURIComponent([c.address, c.city].filter(Boolean).join(", "));
   }
   // Instagram handle without @ (accepts a full URL too)
+  // <title>, description and Open Graph tags from a page's `seo` block. Search engines that run JS see
+  // these; link previews (Telegram, Facebook) read the static defaults written in each page's <head>.
+  function applySeo(seo) {
+    if (!seo || typeof document === "undefined") return;
+    if (seo.title) document.title = seo.title;
+    const meta = (attr, name, value) => {
+      if (!value) return; // empty field: keep the static default from <head>
+      let m = document.head.querySelector("meta[" + attr + '="' + name + '"]');
+      if (!m) {
+        m = document.createElement("meta");
+        m.setAttribute(attr, name);
+        document.head.appendChild(m);
+      }
+      m.setAttribute("content", value);
+    };
+    meta("name", "description", seo.description);
+    meta("property", "og:title", seo.title);
+    meta("property", "og:description", seo.description);
+    let img = "";
+    const u = seo.ogImage ? safeUrl(seo.ogImage) : "";
+    try {
+      if (u && u !== "#") img = new URL(u, location.href).href;
+    } catch (e) {}
+    meta("property", "og:image", img);
+  }
+
   // YouTube id from a bare id or any watch/share/shorts/embed link; "" if none.
   function youtubeId(v) {
     const s = String(v == null ? "" : v).trim();
@@ -1603,6 +1639,7 @@
     mapHref,
     igHandle,
     youtubeId,
+    applySeo,
     bind,
   };
 })();

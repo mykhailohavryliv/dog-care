@@ -12,6 +12,11 @@ HTML/assets as static files and auto-detects `api/*.js` as functions.
    - `TELEGRAM_BOT_TOKEN` — get a fresh one from @BotFather (the old one
      leaked into git history and must be treated as compromised).
    - `TELEGRAM_CHAT_ID`
+   - `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — Cloudinary → Settings →
+     API Keys. Photo uploads in the admin are signed by `/api/cloudinary-sign`
+     (admins only). Then delete or disable the old unsigned upload preset
+     `dog_care_unsigned` (Settings → Upload → Upload presets), otherwise
+     anyone who knows its name can still upload.
 3. `vercel --prod` (or redeploy from the dashboard) after adding the env vars.
    Recommended: in Vercel → Firewall add a rate-limit rule for the path
    `/api/send-telegram` (e.g. 10 requests / 10 min per IP). The function has its

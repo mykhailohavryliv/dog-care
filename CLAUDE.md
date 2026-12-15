@@ -53,7 +53,8 @@ vercel            # preview deploy
 vercel --prod     # production deploy
 ```
 
-Required Vercel env vars: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (see `api/send-telegram.js`).
+Required Vercel env vars: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (see `api/send-telegram.js`),
+`CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (see `api/cloudinary-sign.js`).
 Vercel is the only deployment. (The old GitHub Pages mirror had no `/api`, so its forms couldn't
 work; its workflow was removed.)
 
@@ -124,8 +125,11 @@ This is the part that isn't obvious from reading any single file:
   textarea, select, checkbox, icon picker, list, repeater, group, image) bound directly to the doc
   object. `DOC_HOOKS` holds per-doc normalisation before save (YouTube link → id, Telegram username →
   URL, empty gallery slots dropped) and the names used in the publish dialog.
-- Photos are uploaded from the admin to Cloudinary (unsigned preset, resized in the browser; fields
-  marked `transparent` keep PNG alpha) and only the URL is stored. The grooming gallery is
+- Photos are uploaded from the admin to Cloudinary (resized in the browser; fields marked
+  `transparent` keep PNG alpha) and only the URL is stored. Uploads are **signed**: the admin sends
+  its Firebase ID token to `api/cloudinary-sign.js`, which reads `admins/{uid}` over Firestore REST
+  with that token (Firestore verifies it and applies the rules) and only then signs `{folder,
+  allowed_formats, timestamp}` with `CLOUDINARY_API_SECRET`. There is no unsigned preset in the code. The grooming gallery is
   `grooming_page.gallery` (`[{ url, path, alt }]`); until one is published the page still reads the
   legacy `grm_photos` collection, and the admin pre-fills the list from it.
 - Firebase project id is `dog-care-9aef2`; the config object (apiKey etc.) is intentionally public

@@ -1,6 +1,7 @@
-/* Dog Care — default editable content (services, trainers, pricing) and the rules for merging
-   it with what admin.html saved to Firestore (`site_content/<key>`, JSON under `json`).
-   Loaded as a plain script by index.html and admin.html so both use the same defaults.
+/* Dog Care — default editable content for every site_content doc, the rules for merging it with
+   what admin.html published to Firestore (`site_content/<key>`, JSON under `json`), the page loader
+   (cache → Firestore → drafts in ?preview=1), data-dc-* binding and URL sanitising.
+   Loaded as a plain script by index.html, grooming.html and admin.html so all use the same defaults.
    See CLAUDE.md → "Content architecture". */
 (function () {
   const SERVICES = [

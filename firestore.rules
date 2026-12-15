@@ -53,7 +53,7 @@ service cloud.firestore {
       allow read, create: if isAdmin();
     }
 
-    // Grooming gallery photos
+    // Legacy grooming gallery: read by grooming.html until grooming_page.gallery is published.
     match /grm_photos/{doc} {
       allow read: if true;
       allow write: if isAdmin();

@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 A static marketing site for a dog grooming business (`index.html`, `grooming.html`) plus a
-password-gated admin panel (`admin.html`) for editing site content, and one Vercel serverless
+Firebase-Auth-gated admin panel (`admin.html`) for editing site content, and one Vercel serverless
 function (`api/send-telegram.js`) that forwards booking-form submissions to Telegram. There is no
 build step, no bundler, no package.json, and no test suite — pages are large single HTML files with
 inline `<script>` blocks and CDN-loaded dependencies (React 18 + Babel standalone for JSX-in-browser,
@@ -50,15 +50,25 @@ vars.
 
 This is the part that isn't obvious from reading any single file:
 
-- **Firestore is the source of truth** for editable content, in the `site_content` collection.
-  Each doc holds one JSON blob under a `json` string field. The doc keys are fixed:
-  `services`, `trainers`, `pricing`, `socials`, `grooming`, `grooming_meta` (see `SITE_KEYS` in
-  `admin.html`).
-- `admin.html` reads/writes these docs (`fsContent().doc(key)...`) after signing in with Firebase
-  Authentication (email/password). The login UI is not the security boundary — `firestore.rules`
-  is: public read, writes only for users that have a doc in `admins/{uid}`. Those rules live in
-  this repo for reference but are deployed by pasting them into the Firebase Console (there's no
-  `firebase.json`/CLI setup).
+- **Firestore is the source of truth** for editable content. Published content lives in
+  `site_content/{key}`, one doc per key, `{ json, schema, updatedAt, publishedBy }` where `json` is a
+  JSON string. The keys are fixed (`DCContent.KEYS` / `DOCS` in `assets/js/site-content.js`):
+  `services`, `trainers`, `pricing` (lists), `grooming` (grooming price categories), `grooming_meta`
+  (grooming hero subtitle + stats), `socials`, `contacts` (address, phones, email — shared by both
+  pages), `home` (every other text/photo/link of `index.html`, incl. `seo`) and `grooming_page` (every
+  other text/photo of `grooming.html`, incl. `seo` and the gallery).
+- **Drafts and publishing.** The admin never writes `site_content` directly. «Зберегти» writes
+  `site_content_draft/{key}` (`{ json, schema, baseUpdatedAt, updatedAt, savedBy }`, one shared draft
+  per key). «Опублікувати» runs one transaction per key: refuse (ask) if the published doc changed
+  since `baseUpdatedAt`, copy the old published version to `site_content_history`, write the draft to
+  `site_content`, delete the draft. Saving a draft that equals the published version deletes it.
+  The «Історія» tab restores an old version as a draft and exports/imports all content as JSON
+  (import also goes into drafts).
+- **Rules.** `firestore.rules` is the security boundary (the login UI isn't): `site_content` public
+  read, admin write; drafts and history admin-only; writes only to known keys. Admins are users with a
+  doc in `admins/{uid}`. The rules live here for reference and are deployed by pasting them into the
+  Firebase Console (no `firebase.json`/CLI). If the console still has older rules, the admin opens
+  read-only with a message saying so.
 - Admin accounts are managed in `admin.html` itself, never by editing UIDs in the rules. While
   `meta/setup` doesn't exist the login screen is a sign-up form: the first user creates
   `admins/{own uid}` + `meta/setup` in one batch (an existing Auth account can claim it by signing
@@ -67,32 +77,52 @@ This is the part that isn't obvious from reading any single file:
   email that already has an account gets an `admin_invites/{email}` doc that its owner claims on
   login once the email is verified. Removing an admin deletes only the `admins` doc (the Auth
   account stays; delete it in the console if needed). Admins can't remove themselves.
-- `index.html` and `grooming.html` read the same Firestore docs at page load (`firebase.firestore()
-  .collection("site_content").doc(<key>).get()`) to hydrate content that an admin edited, falling
-  back to `localStorage` (`dc_services`, `dc_trainers`, `dc_pricing`, `dc_socials`, `dc_grooming`,
-  `dc_grooming_meta`) and then to hardcoded defaults if Firestore is unavailable/empty.
-- `services`, `trainers` and `pricing` defaults live in one place, `assets/js/site-content.js`
-  (`window.DCContent`), loaded as a plain script by both `index.html` and `admin.html`.
-  `DCContent.merge(kind, saved, schema)` is the single merge rule: saved items keep their order and
-  membership, missing fields and an empty `src` fall back to the matching default (by `id`, or by
-  `name` for trainers). Docs carry a `schema` number next to `json`; anything older than
-  `DCContent.SCHEMA` gets a one-time legacy migration (old admin seed values replaced, dropped
-  default items restored) and `admin.html` writes it back on load. Bump `SCHEMA` and extend the
-  migration if the saved shape changes. `index.html` renders from the `localStorage` cache first,
-  then re-renders once the Firestore docs arrive.
-- Trainer photos and grooming gallery photos are uploaded from `admin.html` to Cloudinary
-  (unsigned preset, `uploadToCloudinary`), and only the URL is stored in Firestore — no base64.
-  Gallery photos are a separate Firestore collection, `grm_photos` (add/delete/list ordered by
-  `createdAt`), independent of the `site_content` docs.
+- **Defaults and merging** live in one place, `assets/js/site-content.js` (`window.DCContent`), loaded
+  as a plain script by all three pages. The defaults are the texts the pages had when the CMS was
+  built, so an empty Firestore renders the site unchanged. `DCContent.mergeDoc(key, saved, schema)` is
+  the single merge rule: lists keep the saved order/membership and fill missing fields from the
+  default item (by `id`, by `name` for trainers); object docs are deep-merged, and an empty image
+  field falls back to the default image. Docs carry `schema`; migrations are versioned (`schema < 3`
+  = old admin seed values, `schema < 4` = grooming/socials cleanup) so live data is never re-migrated.
+  Bump `SCHEMA` and add a new versioned step if the saved shape changes incompatibly; new optional
+  fields need no bump, they come from the defaults.
+- **Loading on the pages.** `DCContent.load(keys)` returns `{ data, ready }`: `data` is available
+  synchronously from the `localStorage` cache (`dc_<key>`) or defaults, `ready` resolves after
+  Firestore with `{ data, changed }`. `index.html` (React) renders from `SITE = data` immediately and
+  re-renders when `ready` reports changes. `grooming.html` (vanilla) awaits `ready`, then
+  `DCContent.bind(document, data)` fills elements marked with `data-dc` (text), `data-dc-rich`
+  (`*em*`, `**strong**`, new line → `<br>`), `data-dc-tpl`, `data-dc-href` (+`data-dc-fmt`
+  tel/mailto/instagram/viber/map), `data-dc-src`, `data-dc-alt`, `data-dc-bg`, `data-dc-hide` and
+  `data-dc-list` (the first child is the item template, `.`-paths are relative to the item). Binding
+  runs before the gallery/ScrollTrigger setup. Cloned list items are not seen by the page's
+  IntersectionObserver, so don't put `.reveal` elements inside a `data-dc-list` (the footer columns
+  are bound by index for that reason) and attach handlers by delegation (see the FAQ).
+- **Preview.** `index.html?preview=1` / `grooming.html?preview=1` load `firebase-auth-compat` on
+  demand; for a signed-in admin drafts are layered over the published docs, a banner is shown, and
+  the `localStorage` cache is not written. Without sign-in the page shows published content.
+- **Safety.** Admin input is only ever inserted as text (`textContent`, React escaping, `richHtml`
+  escapes before adding tags). Links go through `DCContent.safeUrl` (http(s)/mailto/tel/viber/tg and
+  relative only), image URLs through `DCContent.safeImg`.
+- **Admin UI** (`admin.html` + `assets/js/admin-forms.js` + `assets/js/admin-cms.js`). Tabs and their
+  sections are data (`TABS` in `admin-cms.js`); each section edits one doc, optionally one `path`
+  inside it. `admin-forms.js` (`DCForms`) renders field definitions (text, url, phone, title/rich,
+  textarea, select, checkbox, icon picker, list, repeater, group, image) bound directly to the doc
+  object. `DOC_HOOKS` holds per-doc normalisation before save (YouTube link → id, Telegram username →
+  URL, empty gallery slots dropped) and the names used in the publish dialog.
+- Photos are uploaded from the admin to Cloudinary (unsigned preset, resized in the browser; fields
+  marked `transparent` keep PNG alpha) and only the URL is stored. The grooming gallery is
+  `grooming_page.gallery` (`[{ url, path, alt }]`); until one is published the page still reads the
+  legacy `grm_photos` collection, and the admin pre-fills the list from it.
 - Firebase project id is `dog-care-9aef2`; the config object (apiKey etc.) is intentionally public
   client config — that's expected for Firebase web apps and is not a secret by itself, but Firestore
   security rules (`firestore.rules`) are what actually gate writes.
 - The booking/contact form flow calls `/api/send-telegram` (same-origin on Vercel) rather than
   hitting the Telegram API directly, so the bot token stays server-side.
 
-When editing content-related logic, changes to the shape of a `site_content` doc's JSON need to be
-kept in sync across all three files that touch it (`admin.html`, `index.html`, `grooming.html`), plus
-the `localStorage` fallback key and any hardcoded default.
+To add an editable field: add it with its current value to the defaults in `site-content.js`, read
+it on the page (`SITE.<key>…` in `index.html`, a `data-dc-*` attribute in `grooming.html`), and add a
+field to the matching section in `TABS`. A new top-level doc also needs an entry in `DOCS`,
+`DOC_LABELS` and the `contentKey` list in `firestore.rules`.
 
 ## Working inside the big HTML files
 
@@ -101,5 +131,5 @@ and multiple `<script>` blocks (a small vanilla `<image-slot>` custom element, t
 `type="text/babel"` block containing the actual React app for that page). When making targeted edits,
 search for the relevant section/component name rather than reading the whole file, and check whether
 the same UI text/logic is duplicated across `index.html` and `grooming.html` (they share a header,
-footer, and Telegram-proxy call pattern but are otherwise independent React trees compiled separately
-by Babel in-browser).
+footer, and Telegram-proxy call pattern but are otherwise independent: `index.html` is a React tree
+compiled by Babel in the browser, `grooming.html` is static markup plus vanilla JS and GSAP).

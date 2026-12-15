@@ -366,7 +366,8 @@
   const CLOUDINARY_PRESET = "dog_care_unsigned";
 
   // Downscale + re-encode in the browser before upload
-  async function resizeToJpeg(file, max, quality) {
+  // type: output format; "image/png" keeps transparency (cut-out photos)
+  async function resizeToJpeg(file, max, quality, type) {
     const objUrl = URL.createObjectURL(file);
     const img = new Image();
     img.src = objUrl;
@@ -390,7 +391,7 @@
     canvas.height = hh;
     canvas.getContext("2d").drawImage(img, 0, 0, w, hh);
     URL.revokeObjectURL(objUrl);
-    return new Promise((r) => canvas.toBlob(r, "image/jpeg", quality));
+    return new Promise((r) => canvas.toBlob(r, type || "image/jpeg", quality));
   }
 
   // → Cloudinary (unsigned upload preset); resolves to { secure_url, public_id, ... }
@@ -405,11 +406,13 @@
     return data;
   }
 
-  async function uploadImage(file, max) {
+  async function uploadImage(file, max, opts) {
     Store.pendingUploads++;
     refreshChrome();
+    // Fields marked transparent keep PNG/WebP alpha; everything else becomes JPEG
+    const type = opts && opts.transparent && /^image\/(png|webp)$/.test(file.type) ? "image/png" : "image/jpeg";
     try {
-      return (await uploadToCloudinary(await resizeToJpeg(file, max || 1400, 0.85))).secure_url;
+      return (await uploadToCloudinary(await resizeToJpeg(file, max || 1400, 0.85, type))).secure_url;
     } finally {
       Store.pendingUploads--;
       refreshChrome();
@@ -723,6 +726,11 @@
     { key: "footnote", type: "textarea", label: "Примітка внизу картки", rows: 2 },
   ];
 
+  const FOOTER_LINK = [
+    { key: "label", label: "Текст", half: true },
+    { key: "href", type: "url", label: "Посилання", half: true, placeholder: "#services або https://…", hint: "#services, #team, #pricing, #contact — секції головної; grooming.html — грумінг." },
+  ];
+
   const GRM_ROW = [
     { key: "name", label: "Порода / послуга", half: true },
     { key: "price", label: "Ціна", half: true, placeholder: "800 ₴" },
@@ -770,6 +778,323 @@
 
   // ═══════════════════ TABS CONFIG ═══════════════════
   const TABS = [
+    {
+      id: "home",
+      label: "🏠 Головна",
+      title: "Головна сторінка",
+      desc: "Тексти, фото й кнопки секцій index.html. Послуги, команда і ціни — в окремих вкладках.",
+      page: "index.html",
+      sections: [
+        {
+          id: "hero",
+          title: "Hero: перший екран",
+          doc: "home",
+          path: "hero",
+          preview: "index.html?preview=1",
+          fields: [
+            { key: "title", type: "title", label: "Заголовок" },
+            { key: "subtitle", type: "textarea", label: "Підзаголовок", rows: 3 },
+            { key: "ctaPrimary", label: "Головна кнопка", half: true, hint: "Веде до форми заявки." },
+            { key: "ctaSecondary", label: "Друга кнопка", half: true, hint: "Прокручує до послуг." },
+            {
+              key: "stats",
+              type: "repeater",
+              label: "Статистика",
+              max: 4,
+              itemLabel: "Показник",
+              addLabel: "Додати показник",
+              summary: (s) => [s.num, s.label].filter(Boolean).join(" "),
+              newItem: () => ({ num: "", label: "" }),
+              fields: [
+                { key: "num", label: "Число", half: true, placeholder: "300+" },
+                { key: "label", label: "Підпис", half: true },
+              ],
+            },
+          ],
+        },
+        {
+          id: "about",
+          title: "Про школу",
+          doc: "home",
+          path: "about",
+          preview: "index.html?preview=1#about",
+          fields: [
+            { key: "eyebrow", label: "Надзаголовок", half: true },
+            { key: "title", type: "title", label: "Заголовок" },
+            { key: "lead", type: "textarea", label: "Текст", rows: 3 },
+            {
+              key: "bullets",
+              type: "repeater",
+              label: "Переваги",
+              hint: "Іконки чергуються: серце, лапка.",
+              max: 4,
+              itemLabel: "Перевага",
+              addLabel: "Додати перевагу",
+              summary: (b) => b.title,
+              newItem: () => ({ title: "", sub: "" }),
+              fields: [
+                { key: "title", label: "Заголовок", half: true },
+                { key: "sub", label: "Підпис", half: true },
+              ],
+            },
+            { key: "img", type: "image", label: "Фото", aspect: "1 / 1", transparent: true, hint: "Найкраще PNG з прозорим фоном." },
+            { key: "imgAlt", label: "Опис фото (alt)", hint: "Для пошуковиків і екранних читалок." },
+          ],
+        },
+        {
+          id: "heads",
+          title: "Заголовки секцій «Послуги», «Команда», «Прайс»",
+          desc: "Самі послуги, люди й ціни — у своїх вкладках",
+          doc: "home",
+          preview: "index.html?preview=1#services",
+          fields: [
+            {
+              key: "services",
+              type: "group",
+              label: "Послуги",
+              fields: [
+                { key: "eyebrow", label: "Надзаголовок", half: true },
+                { key: "cta", label: "Кнопка під послугою", half: true },
+                { key: "title", type: "title", label: "Заголовок" },
+                { key: "subtitle", type: "textarea", label: "Підзаголовок", rows: 2 },
+              ],
+            },
+            {
+              key: "team",
+              type: "group",
+              label: "Команда",
+              fields: [
+                { key: "eyebrow", label: "Надзаголовок", half: true },
+                { key: "title", type: "title", label: "Заголовок" },
+                { key: "subtitle", type: "textarea", label: "Підзаголовок", rows: 2 },
+              ],
+            },
+            {
+              key: "pricing",
+              type: "group",
+              label: "Прайс",
+              fields: [
+                { key: "badge", label: "Бейдж", half: true },
+                { key: "cta", label: "Кнопка на картці", half: true },
+                { key: "title", type: "title", label: "Заголовок" },
+                { key: "desc", type: "textarea", label: "Опис", rows: 2 },
+              ],
+            },
+          ],
+        },
+        {
+          id: "process",
+          title: "Як ми працюємо",
+          doc: "home",
+          path: "process",
+          preview: "index.html?preview=1#process",
+          fields: [
+            { key: "eyebrow", label: "Надзаголовок", half: true },
+            { key: "title", type: "title", label: "Заголовок" },
+            {
+              key: "steps",
+              type: "repeater",
+              label: "Кроки",
+              hint: "Нумерація «Крок 01…» ставиться автоматично. Макет розрахований на 6 кроків навколо фото.",
+              max: 6,
+              itemLabel: "Крок",
+              addLabel: "Додати крок",
+              summary: (s) => [s.icon, s.title].filter(Boolean).join(" "),
+              newItem: () => ({ icon: "🐾", title: "" }),
+              fields: [
+                { key: "icon", label: "Іконка (емодзі)", half: true },
+                { key: "title", label: "Назва", half: true },
+              ],
+            },
+            { key: "img", type: "image", label: "Фото в центрі", aspect: "1 / 1", transparent: true, hint: "Найкраще PNG з прозорим фоном." },
+          ],
+        },
+        {
+          id: "kinolog",
+          title: "Кінолог на виїзд",
+          doc: "home",
+          path: "kinolog",
+          preview: "index.html?preview=1#kinolog",
+          fields: [
+            { key: "eyebrow", label: "Надзаголовок", half: true },
+            { key: "title", type: "title", label: "Заголовок" },
+            { key: "desc", type: "textarea", label: "Опис", rows: 3 },
+            { key: "features", type: "list", label: "Пункти списку", addLabel: "Додати пункт" },
+            { key: "priceFrom", label: "Перед ціною", half: true, placeholder: "від" },
+            { key: "price", label: "Ціна", half: true, placeholder: "~900" },
+            { key: "unit", label: "Одиниця", half: true, placeholder: "₴ / година" },
+            { key: "cta", label: "Кнопка", half: true },
+            { key: "leadService", label: "Послуга у формі заявки", hint: "Яка послуга буде вибрана, коли натиснуть кнопку." },
+            { key: "img", type: "image", label: "Фото", aspect: "4 / 5" },
+            { key: "imgAlt", label: "Опис фото (alt)" },
+            {
+              key: "facts",
+              type: "repeater",
+              label: "Факти під фото",
+              max: 3,
+              itemLabel: "Факт",
+              addLabel: "Додати факт",
+              summary: (s) => [s.num, s.label].filter(Boolean).join(" "),
+              newItem: () => ({ num: "", label: "" }),
+              fields: [
+                { key: "num", label: "Число", half: true },
+                { key: "label", label: "Підпис", half: true },
+              ],
+            },
+          ],
+        },
+        {
+          id: "marquee",
+          title: "Бігучий рядок",
+          doc: "home",
+          path: "marquee",
+          preview: "index.html?preview=1#kinolog",
+          fields: [
+            { key: "enabled", type: "checkbox", label: "Показувати бігучий рядок" },
+            { key: "items", type: "list", label: "Слова", addLabel: "Додати слово" },
+          ],
+        },
+        {
+          id: "testimonials",
+          title: "Відгуки і відео",
+          doc: "home",
+          path: "testimonials",
+          preview: "index.html?preview=1#testimonials",
+          fields: [
+            { key: "eyebrow", label: "Надзаголовок", half: true },
+            { key: "title", type: "title", label: "Заголовок" },
+            {
+              key: "items",
+              type: "repeater",
+              label: "Відгуки",
+              itemLabel: "Відгук",
+              addLabel: "Додати відгук",
+              summary: (t) => [t.name, t.pet].filter(Boolean).join(" "),
+              newItem: () => ({ quote: "", name: "", pet: "", initials: "" }),
+              fields: [
+                { key: "quote", type: "textarea", label: "Текст відгуку", rows: 3, hint: "Без лапок — «…» додаються автоматично." },
+                { key: "name", label: "Ім'я", half: true },
+                { key: "pet", label: "Про тварину", half: true, placeholder: "та Рекс (3 р., лабрадор)" },
+                { key: "initials", label: "Ініціали на аватарці", half: true, placeholder: "ІР", hint: "Порожньо — з імені автоматично." },
+              ],
+            },
+            { key: "videosTitle", label: "Заголовок блоку відео" },
+            {
+              key: "videos",
+              type: "repeater",
+              label: "Відео YouTube",
+              hint: "Якщо відео немає, блок не показується.",
+              itemLabel: "Відео",
+              addLabel: "Додати відео",
+              summary: (v) => v.title || v.id,
+              thumb: (v) => {
+                const id = DCContent.youtubeId(v.id);
+                return id ? h("img", { class: "ff-thumb", src: "https://img.youtube.com/vi/" + id + "/default.jpg", alt: "" }) : h("span", { class: "ff-thumb ff-thumb-empty" });
+              },
+              newItem: () => ({ id: "", title: "" }),
+              fields: [
+                { key: "id", label: "Посилання або ID відео", placeholder: "https://youtu.be/…", hint: "Вставте посилання з YouTube — збережеться лише ID." },
+                { key: "title", label: "Назва" },
+              ],
+            },
+          ],
+        },
+        {
+          id: "contact",
+          title: "Форма «Запишіть свого хвостика»",
+          desc: "Телефон, email, адреса й години — у вкладці «Контакти»",
+          doc: "home",
+          path: "contact",
+          preview: "index.html?preview=1#contact",
+          fields: [
+            { key: "title", type: "title", label: "Заголовок" },
+            { key: "text", type: "textarea", label: "Текст", rows: 2 },
+            { key: "services", type: "list", label: "Варіанти «Що цікавить»", addLabel: "Додати варіант", hint: "Перший вибраний за замовчуванням." },
+            { key: "submit", label: "Кнопка відправки", half: true },
+            { key: "successTitle", label: "Заголовок після відправки", half: true },
+            { key: "successText", type: "textarea", label: "Текст після відправки", rows: 2, hint: "{name} — ім'я, {phone} — телефон із заявки." },
+          ],
+        },
+        {
+          id: "lead",
+          title: "Спливаюче вікно заявки",
+          desc: "Відкривається кнопками «Записатися» на картках послуг і цін",
+          doc: "home",
+          path: "lead",
+          preview: "index.html?preview=1",
+          fields: [
+            { key: "title", label: "Заголовок", half: true },
+            { key: "submit", label: "Кнопка відправки", half: true },
+            { key: "text", type: "textarea", label: "Текст", rows: 2 },
+            { key: "services", type: "list", label: "Варіанти «Що цікавить»", addLabel: "Додати варіант", hint: "Кнопки на картках вибирають варіант за назвою — якщо перейменуєте тут, оновіть і там." },
+            { key: "successTitle", label: "Заголовок після відправки", half: true },
+            { key: "successText", type: "textarea", label: "Текст після відправки", rows: 2, hint: "{name} — ім'я, {phone} — телефон із заявки." },
+          ],
+        },
+        {
+          id: "nav",
+          title: "Меню",
+          doc: "home",
+          path: "nav",
+          preview: "index.html?preview=1",
+          fields: [
+            { type: "info", text: "Порожня назва ховає пункт меню." },
+            { key: "services", label: "Послуги", half: true },
+            { key: "grooming", label: "Грумінг", half: true },
+            { key: "team", label: "Команда", half: true },
+            { key: "pricing", label: "Ціни", half: true },
+            { key: "contact", label: "Контакти", half: true },
+            { key: "cta", label: "Кнопка в меню", half: true },
+          ],
+        },
+        {
+          id: "footer",
+          title: "Футер",
+          desc: "Контакти й соцмережі — у вкладці «Контакти»",
+          doc: "home",
+          path: "footer",
+          preview: "index.html?preview=1#contact",
+          fields: [
+            { key: "desc", type: "textarea", label: "Опис під логотипом", rows: 2 },
+            {
+              key: "cols",
+              type: "repeater",
+              label: "Колонки посилань",
+              max: 3,
+              itemLabel: "Колонка",
+              addLabel: "Додати колонку",
+              summary: (c) => c.title,
+              newItem: () => ({ title: "", links: [] }),
+              fields: [
+                { key: "title", label: "Заголовок колонки" },
+                {
+                  key: "links",
+                  type: "repeater",
+                  label: "Посилання",
+                  itemLabel: "Посилання",
+                  addLabel: "Додати посилання",
+                  summary: (l) => l.label,
+                  newItem: () => ({ label: "", href: "#" }),
+                  fields: FOOTER_LINK,
+                },
+              ],
+            },
+            { key: "contactsTitle", label: "Заголовок колонки контактів", half: true },
+            { key: "copyright", label: "Копірайт", half: true },
+            {
+              key: "legal",
+              type: "repeater",
+              label: "Посилання внизу",
+              itemLabel: "Посилання",
+              addLabel: "Додати посилання",
+              summary: (l) => l.label,
+              newItem: () => ({ label: "", href: "#" }),
+              fields: FOOTER_LINK,
+            },
+          ],
+        },
+      ],
+    },
     {
       id: "services",
       label: "🦴 Послуги",
@@ -994,7 +1319,31 @@
       page: "index.html",
       sectionLabels: { address: "адреса", city: "місто", country: "країна", email: "email", mapUrl: "мапа", school: "контакти школи", grooming: "контакти грумінгу" },
     },
-    home: { page: "index.html" },
+    home: {
+      page: "index.html",
+      sectionLabels: {
+        nav: "меню",
+        hero: "hero",
+        about: "про школу",
+        services: "заголовок послуг",
+        process: "як ми працюємо",
+        team: "заголовок команди",
+        pricing: "заголовок прайсу",
+        kinolog: "кінолог на виїзд",
+        marquee: "бігучий рядок",
+        testimonials: "відгуки",
+        contact: "форма заявки",
+        lead: "вікно заявки",
+        footer: "футер",
+      },
+      beforeSave: (s) => {
+        // Keep only the YouTube id, whatever link the admin pasted
+        ((s.testimonials && s.testimonials.videos) || []).forEach((v) => {
+          const id = DCContent.youtubeId(v.id);
+          if (id) v.id = id;
+        });
+      },
+    },
     grooming_page: { page: "grooming.html" },
   };
 

@@ -9,8 +9,9 @@
    Common props: key, label, hint, placeholder, half (two per row), rows (textarea).
    repeater: fields, newItem(), summary(item, i), min, max, addLabel, itemLabel
    group:    fields, collapsible, collapsed
-   image:    aspect (CSS aspect-ratio of the preview), maxSize (px, longest side)
-   ctx: { onChange(), uploadImage(file, maxSize) → Promise<url>, defaultAt(path) → value|undefined,
+   image:    aspect (CSS aspect-ratio of the preview), maxSize (px, longest side),
+             transparent (keep PNG/WebP alpha instead of converting to JPEG)
+   ctx: { onChange(), uploadImage(file, maxSize, {transparent}) → Promise<url>, defaultAt(path) → value|undefined,
           readOnly } */
 (function () {
   function h(tag, props, ...children) {
@@ -375,7 +376,7 @@
       if (fl.size > 20 * 1024 * 1024) return alert("Файл завеликий (максимум 20 МБ)");
       status.textContent = "⏳ Завантаження…";
       try {
-        const u = await ctx.uploadImage(fl, f.maxSize || 1400);
+        const u = await ctx.uploadImage(fl, f.maxSize || 1400, { transparent: !!f.transparent });
         obj[f.key] = u;
         url.value = u;
         status.textContent = "✓ Завантажено. Не забудьте зберегти чернетку.";

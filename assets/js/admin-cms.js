@@ -280,9 +280,8 @@
   }
 
   // Short description of what a draft changes, for the publish dialog
-  function describeChanges(key) {
-    const before = JSON.parse(Store.pubMerged[key]);
-    const after = Store.work[key];
+  // What differs between two versions of a doc (default: published → what's in the editor)
+  function describeChanges(key, before = JSON.parse(Store.pubMerged[key]), after = Store.work[key]) {
     const kind = DCContent.DOCS[key].kind;
     if (Array.isArray(before) && Array.isArray(after)) {
       const idOf = (x) => (key === "trainers" ? x.name : x.id);
@@ -641,6 +640,189 @@
     Store.loaded = true;
     const saved = sessionStorage.getItem("dc_tab");
     showTab(TABS.some((t) => t.id === saved) ? saved : TABS[0].id);
+  }
+
+  // ═══════════════════ HISTORY, BACKUP ═══════════════════
+  // Puts the given versions into the editor and saves them as drafts in one go (nothing goes live
+  // until "Опублікувати"). values: { key: savedJsonValue }, schema of those values.
+  async function loadAsDrafts(values, schema, what) {
+    if (Store.readOnly) return alert("Редагування вимкнено: дані не завантажились. Оновіть сторінку.");
+    const keys = Object.keys(values);
+    const unsaved = keys.filter((k) => dirtyKeys().includes(k));
+    if (unsaved.length && !confirm("Незбережені зміни в «" + unsaved.map((k) => DCContent.DOC_LABELS[k]).join("», «") + "» буде замінено. Продовжити?")) return;
+    setBusy(true);
+    try {
+      for (const k of keys) {
+        Store.work[k] = DCContent.mergeDoc(k, values[k], schema);
+        const hook = DOC_HOOKS[k] && DOC_HOOKS[k].beforeSave;
+        if (hook) hook(Store.work[k]);
+        await saveDraft(k);
+      }
+      toast("✅ " + what + " збережено як чернетку. Перевірте й опублікуйте.");
+    } catch (e) {
+      console.error("loadAsDrafts", e);
+      alert("Не вдалося зберегти чернетку: " + e.message);
+    } finally {
+      setBusy(false);
+      refreshChrome();
+    }
+  }
+
+  let historyCache = null;
+  function renderHistory() {
+    const sel = h(
+      "select",
+      { class: "ff-input cms-hist-filter", "aria-label": "Розділ" },
+      h("option", { value: "", text: "Усі розділи" }),
+      KEYS.map((k) => h("option", { value: k, text: DCContent.DOC_LABELS[k] })),
+    );
+    const list = h("div", { class: "cms-hist-list" });
+    const refresh = h("button", { type: "button", class: "btn-add", text: "↻ Оновити", onclick: () => ((historyCache = null), draw()) });
+    sel.addEventListener("change", () => draw());
+    const who = (by) => (by ? " · " + by : "");
+
+    async function draw() {
+      list.replaceChildren(h("p", { class: "cms-loading", text: "Завантаження…" }));
+      if (!historyCache) {
+        try {
+          // newest first; filtered here so no composite index is needed
+          const snap = await histCol().orderBy("replacedAt", "desc").limit(300).get();
+          historyCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        } catch (e) {
+          list.replaceChildren(
+            h("p", { class: "cms-hist-err", text: "Не вдалося завантажити історію: " + e.message + (e.code === "permission-denied" ? " (опублікуйте правила з firestore.rules)" : "") }),
+          );
+          return;
+        }
+      }
+      const key = sel.value;
+      const rows = historyCache.filter((r) => KEYS.includes(r.key) && (!key || r.key === key));
+      // the live version as the top line, when one section is picked
+      const current = key && Store.pub[key].updatedAt ? [key] : [];
+      if (!rows.length && !current.length)
+        return list.replaceChildren(h("p", { class: "cms-hist-empty", text: "Історія порожня: попередні версії з'являються тут після публікацій." }));
+      list.replaceChildren(
+        ...current.map((k) =>
+          h(
+            "div",
+            { class: "cms-hist-row current" },
+            h(
+              "div",
+              { class: "cms-hist-text" },
+              h("div", { class: "cms-hist-title", text: DCContent.DOC_LABELS[k] }),
+              h("div", { class: "cms-hist-meta", text: "Зараз на сайті · опубліковано " + fmtTime(Store.pub[k].updatedAt) + who(Store.pub[k].publishedBy) }),
+            ),
+          ),
+        ),
+        ...rows.map((r) => {
+          let value = null;
+          try {
+            value = JSON.parse(r.json);
+          } catch (e) {}
+          const changes = value != null ? describeChanges(r.key, DCContent.mergeDoc(r.key, value, r.schema), JSON.parse(Store.pubMerged[r.key])) : [];
+          return h(
+            "div",
+            { class: "cms-hist-row" },
+            h(
+              "div",
+              { class: "cms-hist-text" },
+              h("div", { class: "cms-hist-title", text: DCContent.DOC_LABELS[r.key] }),
+              h(
+                "div",
+                { class: "cms-hist-meta" },
+                "Версія від " + (fmtTime(ms(r.publishedAt)) || "до появи історії") + who(r.publishedBy) + "; замінена " + fmtTime(ms(r.replacedAt)) + who(r.replacedBy),
+              ),
+              h("div", { class: "cms-hist-diff", text: "Відрізняється від поточної: " + changes.join("; ") }),
+            ),
+            h("button", {
+              type: "button",
+              class: "btn-add",
+              text: "Відновити як чернетку",
+              disabled: value == null || Store.readOnly,
+              onclick: () =>
+                confirm("Відновити цю версію «" + DCContent.DOC_LABELS[r.key] + "» як чернетку? Сайт зміниться лише після публікації.") &&
+                loadAsDrafts({ [r.key]: value }, r.schema, "«" + DCContent.DOC_LABELS[r.key] + "»").then(draw),
+            }),
+          );
+        }),
+      );
+    }
+    draw();
+    return h("div", null, h("div", { class: "cms-hist-bar" }, sel, refresh), list);
+  }
+
+  // Backup file: { app, exportedAt, schema, docs: { key: value } } with the published content
+  function exportJson() {
+    const docs = {};
+    KEYS.forEach((k) => (docs[k] = JSON.parse(Store.pubMerged[k])));
+    // not published yet: the live gallery is still grm_photos — keep it in the backup
+    const gp = docs.grooming_page;
+    if (!Array.isArray(gp.gallery) && Store.legacyGallery) gp.gallery = Store.legacyGallery;
+    const data = { app: "dog-care", exportedAt: new Date().toISOString(), schema: DCContent.SCHEMA, docs };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = h("a", { href: url, download: "dog-care-content-" + new Date().toISOString().slice(0, 10) + ".json" });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // → { docs, errors }: only known keys with the right shape are taken
+  function validateImport(data) {
+    const errors = [];
+    const docs = {};
+    const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+    if (!isObj(data) || !isObj(data.docs)) return { docs, errors: ["Це не файл резервної копії Dog Care (немає розділу docs)."] };
+    if (data.schema != null && !(typeof data.schema === "number" && data.schema <= DCContent.SCHEMA))
+      errors.push("Файл з новішої версії адмінки (schema " + data.schema + ") — оновіть сторінку.");
+    Object.keys(data.docs).forEach((k) => {
+      const v = data.docs[k];
+      if (!KEYS.includes(k)) return errors.push("Невідомий розділ «" + k + "» — пропущено.");
+      const kind = DCContent.DOCS[k].kind;
+      const ok = kind === "list" || kind === "grooming" ? Array.isArray(v) && v.every(isObj) : isObj(v);
+      if (!ok) return errors.push("«" + DCContent.DOC_LABELS[k] + "»: неправильна структура — пропущено.");
+      docs[k] = v;
+    });
+    return { docs, errors };
+  }
+
+  function renderBackup() {
+    const file = h("input", { type: "file", accept: "application/json,.json", class: "hidden" });
+    file.addEventListener("change", async () => {
+      const f = file.files[0];
+      file.value = "";
+      if (!f) return;
+      let data;
+      try {
+        data = JSON.parse(await f.text());
+      } catch (e) {
+        return alert("Не вдалося прочитати файл: " + e.message);
+      }
+      const { docs, errors } = validateImport(data);
+      const schema = data.schema == null ? DCContent.SCHEMA : data.schema;
+      if (!Object.keys(docs).length || errors.some((e) => e.startsWith("Файл з новішої")))
+        return alert(errors.length ? errors.join("\n") : "У файлі немає розділів для імпорту.");
+      // only sections that differ from what the editor holds now
+      const keys = Object.keys(docs).filter((k) => json(DCContent.mergeDoc(k, docs[k], schema)) !== json(Store.work[k]));
+      if (!keys.length) return alert("Вміст файлу збігається з поточним — імпортувати нічого." + (errors.length ? "\n\n" + errors.join("\n") : ""));
+      const msg =
+        "Імпортувати як чернетки:\n• " + keys.map((k) => DCContent.DOC_LABELS[k]).join("\n• ") +
+        (errors.length ? "\n\nПопередження:\n" + errors.join("\n") : "") +
+        "\n\nНа сайті нічого не зміниться до публікації.";
+      if (confirm(msg)) loadAsDrafts(Object.fromEntries(keys.map((k) => [k, docs[k]])), schema, "Імпорт");
+    });
+    return h(
+      "div",
+      { class: "cms-backup" },
+      h("p", { class: "cms-sec-desc", text: "Експорт зберігає опубліковану версію всіх розділів в один JSON-файл. Імпорт записує файл у чернетки — перевірте їх у перегляді й опублікуйте." }),
+      h(
+        "div",
+        { class: "cms-hist-bar" },
+        h("button", { type: "button", class: "btn-add", text: "⬇ Завантажити JSON", onclick: exportJson }),
+        h("button", { type: "button", class: "btn-add", text: "⬆ Імпортувати JSON", disabled: Store.readOnly, onclick: () => file.click() }),
+        file,
+      ),
+    );
   }
 
   // ═══════════════════ FIELD SETS ═══════════════════
@@ -1592,6 +1774,16 @@
             { key: "viber", type: "phone", label: "Viber (номер)", placeholder: "+380989013988", hint: "Формат: +380XXXXXXXXX" },
           ],
         },
+      ],
+    },
+    {
+      id: "history",
+      label: "🕘 Історія",
+      title: "Історія і резервні копії",
+      desc: "Попередні опубліковані версії і файл з усім контентом",
+      sections: [
+        { id: "history", title: "Історія публікацій", desc: "Кожна публікація зберігає попередню версію розділу", custom: renderHistory },
+        { id: "backup", title: "Резервна копія (JSON)", custom: renderBackup },
       ],
     },
     { id: "admins", label: "🔐 Адміни" },

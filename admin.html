@@ -1037,6 +1037,54 @@
         resize: vertical;
         line-height: 1.45;
       }
+      .cms-hist-bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .cms-hist-filter {
+        max-width: 260px;
+      }
+      .cms-hist-row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-top: 1px solid var(--border);
+      }
+      .cms-hist-row.current .cms-hist-meta {
+        color: #1f7a3a;
+      }
+      .cms-hist-title {
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .cms-hist-meta,
+      .cms-hist-diff {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .cms-hist-err {
+        color: #b42318;
+        font-size: 13px;
+      }
+      .cms-hist-empty {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .cms-backup .cms-sec-desc {
+        margin: 0 0 12px;
+      }
+      @media (max-width: 640px) {
+        .cms-hist-row {
+          flex-direction: column;
+          align-items: stretch;
+        }
+      }
       .ff-icons {
         display: flex;
         flex-wrap: wrap;

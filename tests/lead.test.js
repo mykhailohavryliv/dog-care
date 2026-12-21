@@ -12,14 +12,57 @@ test("formatPhone: what people type into a field that starts with +380", () => {
     "+380 +380661308884": "+380 66 130 88 84", // pasted full number after the prefix
     "+380 380661308884": "+380 66 130 88 84",
     "+380 (66) 130-88-84": "+380 66 130 88 84",
-    "+380 66130888499999": "+380 66 130 88 84", // extra digits are dropped
+    "00380661308884": "+380 66 130 88 84",
     "+380 ": "+380",
     "": "+380",
     "+380 6": "+380 6",
     "+380 661": "+380 66 1",
+    "+380 66 130 88 84+": "+380 66 130 88 84", // a stray plus doesn't wipe the number
   };
   for (const [input, want] of Object.entries(cases))
     assert.equal(L.formatPhone(input), want, JSON.stringify(input));
+});
+
+test("extra digits stay visible and fail validation (D-02)", () => {
+  const cases = {
+    "06612345678": "+380 66 123 45 678",
+    "+380 06612345678": "+380 66 123 45 678",
+    "+380 66130888499999": "+380 66 130 88 8499999",
+    "+380 48123456789": "+380 48 123 45 6789", // foreign number without its "+"
+  };
+  for (const [input, want] of Object.entries(cases)) {
+    assert.equal(L.formatPhone(input), want, JSON.stringify(input));
+    assert.ok(!L.isValidPhone(want), want);
+  }
+});
+
+test("foreign numbers are kept (D-01)", () => {
+  const cases = {
+    "+48123456789": "+48123456789",
+    "+48 123 456 789": "+48123456789",
+    "+380 +48123456789": "+48123456789", // pasted after the prefix
+    "0048123456789": "+48123456789",
+    "+380 0048123456789": "+48123456789",
+    "+1 (202) 555-0123": "+12025550123",
+  };
+  for (const [input, want] of Object.entries(cases)) {
+    assert.equal(L.formatPhone(input), want, JSON.stringify(input));
+    assert.ok(L.isValidPhone(want), want);
+  }
+});
+
+test("typing key by key gives the same number as pasting", () => {
+  const type = (start, keys) => [...keys].reduce((v, k) => L.formatPhone(v + k), start);
+  assert.equal(type("+380 ", "0661308884"), "+380 66 130 88 84");
+  assert.equal(type("+380 ", "+380661308884"), "+380 66 130 88 84");
+  assert.equal(type("+380 ", "06612345678"), "+380 66 123 45 678");
+  assert.equal(type("+380 ", "+48123456789"), "+48123456789");
+  // the prefix can be erased with Backspace to type another country code
+  let v = "+380 ";
+  const seen = [];
+  while (v !== "+" && seen.length < 10) seen.push((v = L.formatPhone(v.slice(0, -1))));
+  assert.deepEqual(seen, ["+380", "+38", "+3", "+"]);
+  assert.equal(type(v, "48123456789"), "+48123456789");
 });
 
 test("isValidPhone", () => {
@@ -30,6 +73,11 @@ test("isValidPhone", () => {
   assert.ok(!L.isValidPhone("+380"));
   assert.ok(!L.isValidPhone("0661308884"));
   assert.ok(!L.isValidPhone(null));
+  assert.ok(!L.isValidPhone("+380 66 130 88 845"), "extra digit");
+  assert.ok(L.isValidPhone("+48 123 456 789"));
+  assert.ok(!L.isValidPhone("+48"));
+  assert.ok(!L.isValidPhone("+4812345"), "too short");
+  assert.ok(!L.isValidPhone("+4812345678901234"), "over 15 digits");
 });
 
 test("normalize: required fields", () => {
@@ -40,6 +88,14 @@ test("normalize: required fields", () => {
   assert.equal(lead.name, "Анна");
   assert.equal(lead.phone, "+380 66 130 88 84");
   assert.equal(lead.page, "home");
+});
+
+test("normalize: foreign phone is kept, an over-long one is rejected, not cut", () => {
+  const phone = (p) => L.normalize({ name: "Анна", phone: p });
+  assert.equal(phone("+48 123 456 789").lead.phone, "+48123456789");
+  assert.equal(phone("+380 66 130 88 845").error, "phone");
+  // the first 20 characters alone would be a valid number
+  assert.equal(phone("+380 (66) 130-88-84 99").error, "phone");
 });
 
 test("normalize: long text is cut, not rejected (FUNC-5)", () => {

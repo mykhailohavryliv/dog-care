@@ -29,29 +29,44 @@
     grooming: "✂️ <b>Нова заявка на грумінг — Dog Care</b>",
   };
 
-  // "+380 66 130 88 84" from whatever the user typed or pasted into a field that starts
-  // with "+380 ": "0661308884", "+380 0661308884", "+380 +380661308884", "380661308884"…
+  // What the phone field shows for whatever the user typed or pasted. The field starts with "+380 ".
+  //  - Ukrainian: "0661308884", "+380 0661308884", "+380 +380661308884"… → "+380 66 130 88 84"
+  //  - foreign, i.e. "+" or "00" and another country code: "+48 123 456 789" → "+48123456789",
+  //    also when pasted after the prefix ("+380 +48123456789")
+  // Digits are never cut: a number with an extra digit stays visible and fails isValidPhone.
   function formatPhone(raw) {
-    let digits = String(raw || "").replace(/\D/g, "");
-    if (digits.startsWith("380")) digits = digits.slice(3);
+    let s = String(raw || "");
+    // a full number typed or pasted after the "+380 " prefix replaces the prefix
+    const plus = s.lastIndexOf("+");
+    if (plus > 0 && /^(380)?$/.test(s.slice(0, plus).replace(/\D/g, ""))) s = s.slice(plus);
+    const hasPlus = /^\D*\+/.test(s);
+    let digits = s.replace(/\D/g, "");
+    const ukrainian = digits.startsWith("380");
+    if (ukrainian) digits = digits.slice(3);
+    // "00" is the other way to write "+"
+    if (digits.startsWith("00")) return formatPhone("+" + digits.slice(2));
+    // another country code, or one still being typed ("+", "+3", "+38")
+    if (hasPlus && !ukrainian && !digits.startsWith("0")) return "+" + digits;
     // a full number pasted after the "+380 " prefix
     if (digits.startsWith("380") && digits.length > 9) digits = digits.slice(3);
     // the national trunk zero: 066… → 66…
     if (digits.startsWith("0")) digits = digits.slice(1);
-    digits = digits.slice(0, 9);
     let out = "+380";
     if (digits.length > 0) out += " " + digits.slice(0, 2);
     if (digits.length > 2) out += " " + digits.slice(2, 5);
     if (digits.length > 5) out += " " + digits.slice(5, 7);
-    if (digits.length > 7) out += " " + digits.slice(7, 9);
+    if (digits.length > 7) out += " " + digits.slice(7);
     return out;
   }
 
-  // A complete Ukrainian number in the shape formatPhone produces. An operator code can't
-  // start with 0, so "+380 06 613 08 88" (a mangled 066… number) is rejected.
+  // A complete number in the shape formatPhone produces.
+  // Ukrainian: exactly 9 digits after +380. An operator code can't start with 0, so
+  // "+380 06 613 08 88" (a mangled 066… number) is rejected.
+  // Foreign: 8–15 digits with the country code (15 is the E.164 maximum).
   function isValidPhone(raw) {
     const s = String(raw || "").replace(/[\s\-()]/g, "");
-    return /^\+380[1-9]\d{8}$/.test(s);
+    if (s.startsWith("+380")) return /^\+380[1-9]\d{8}$/.test(s);
+    return /^\+[1-9]\d{7,14}$/.test(s);
   }
 
   function escapeHtml(v) {
@@ -71,6 +86,7 @@
 
   // Server-side check of a posted lead. Returns { lead } or { error } (a short code).
   // Over-long free-text fields are cut, not rejected, so a long comment never loses the lead.
+  // An over-long phone is rejected: cutting it could turn it into a different valid number.
   function normalize(body) {
     if (!body || typeof body !== "object") return { error: "invalid" };
     const page = body.page === "grooming" ? "grooming" : "home";
@@ -78,7 +94,8 @@
     for (const k of Object.keys(LIMITS)) lead[k] = clean(body[k], LIMITS[k]);
     lead.message = clean(body.message, LIMITS.message).replace(/\n{3,}/g, "\n\n");
     if (lead.name.length < 2) return { error: "name" };
-    if (!isValidPhone(lead.phone)) return { error: "phone" };
+    const phone = clean(body.phone, Infinity);
+    if (phone.length > LIMITS.phone || !isValidPhone(phone)) return { error: "phone" };
     lead.phone = formatPhone(lead.phone);
     if (lead.date && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(lead.date)) lead.date = "";
     return { lead };

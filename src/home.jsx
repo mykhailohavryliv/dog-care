@@ -1376,7 +1376,7 @@ function validateLeadForm(data) {
   if (data.name.trim().length < 2)
     errors.name = "Введіть ім'я (мінімум 2 символи)";
   if (!DCLead.isValidPhone(data.phone))
-    errors.phone = "Введіть номер: +380 XX XXX XX XX";
+    errors.phone = "Перевірте номер: +380 XX XXX XX XX або іноземний з «+» і кодом країни";
   return errors;
 }
 

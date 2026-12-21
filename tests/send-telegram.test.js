@@ -69,6 +69,30 @@ test("invalid phone → 400", async () => {
   assert.equal(sent.length, 0);
 });
 
+test("extra digit in the phone → 400, nothing sent (D-02)", async () => {
+  const res = await call({ body: { ...VALID, phone: "+380 66 123 45 678" } });
+  assert.equal(res.statusCode, 400);
+  assert.equal(sent.length, 0);
+});
+
+test("foreign phone reaches the chat unchanged (D-01)", async () => {
+  const res = await call({ body: { ...VALID, phone: "+48123456789" } });
+  assert.equal(res.statusCode, 200);
+  assert.ok(sent[0].body.text.includes("+48123456789"));
+});
+
+test("empty body and broken JSON → 400, nothing sent (TC-10)", async () => {
+  for (const body of [null, "", "{", "[]"])
+    assert.equal((await call({ body })).statusCode, 400, String(body));
+  assert.equal(sent.length, 0);
+});
+
+test("10,000-character comment is cut to 1000, the lead is still sent (TC-10)", async () => {
+  const res = await call({ body: { ...VALID, message: "я".repeat(10000) } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent[0].body.text.match(/я+$/)[0].length, 1000);
+});
+
 test("honeypot filled → fake success, nothing sent", async () => {
   const res = await call({ body: { ...VALID, website: "http://spam" } });
   assert.equal(res.statusCode, 200);

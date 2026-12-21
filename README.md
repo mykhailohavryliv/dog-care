@@ -27,6 +27,20 @@ HTML/assets as static files and auto-detects `api/*.js` as functions.
 5. Open `admin.html`: the first visit creates the first admin account; more
    admins are added in its «Адміни» tab.
 
+## Deploy to Cloudflare
+
+The same repo also runs on Cloudflare Workers (`wrangler.jsonc`, `cloudflare/worker.mjs`); Vercel is
+not affected.
+
+1. Cloudflare → Workers & Pages → `dog-care` is connected to this GitHub repo and deploys every push
+   to `main`.
+2. In the Worker's Settings → Variables and Secrets add, with type **Secret**: `TELEGRAM_BOT_TOKEN`,
+   `TELEGRAM_CHAT_ID`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+3. Lead form limit: 5 per minute per IP (`ratelimits` in `wrangler.jsonc`) plus the function's own
+   limit. Both are approximate.
+
+Local run: `npm install`, then `npm run dev:cloudflare`.
+
 ## Editing the site (admin.html)
 
 Every change goes into a **draft** first — visitors see nothing until you

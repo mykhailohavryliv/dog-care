@@ -378,7 +378,7 @@
   }
 
   // ═══════════════════ UPLOADS ═══════════════════
-  // Uploads are signed by /api/cloudinary-sign (admins only, secret stays on Vercel).
+  // Uploads are signed by /api/cloudinary-sign (admins only, secret stays on the server).
 
   // Downscale + re-encode in the browser before upload
   // type: output format; "image/png" keeps transparency (cut-out photos)
@@ -420,7 +420,7 @@
     const data = await resp.json().catch(() => ({}));
     if (resp.ok) return data;
     if (data.error === "not-configured")
-      throw new Error("Завантаження фото не налаштоване: додайте CLOUDINARY_API_KEY і CLOUDINARY_API_SECRET у Vercel.");
+      throw new Error("Завантаження фото не налаштоване: додайте CLOUDINARY_API_KEY і CLOUDINARY_API_SECRET у налаштуваннях хостингу.");
     if (resp.status === 401) throw new Error("Немає прав завантажувати фото (потрібен обліковий запис адміна).");
     throw new Error("Не вдалося підготувати завантаження (" + (data.error || "HTTP " + resp.status) + ").");
   }

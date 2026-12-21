@@ -1,0 +1,9 @@
+# What Cloudflare publishes: everything is excluded except the lines starting with "!".
+# A new public page or folder has to be added here.
+/*
+!/index.html
+!/grooming.html
+!/privacy.html
+!/admin.html
+!/assets
+.DS_Store

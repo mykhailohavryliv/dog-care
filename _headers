@@ -1,0 +1,9 @@
+# Cloudflare's copy of the headers in vercel.json (tests/cloudflare.test.js checks that they match).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+
+/admin.html
+  X-Robots-Tag: noindex, nofollow

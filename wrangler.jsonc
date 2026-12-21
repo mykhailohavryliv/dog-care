@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dog-care",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // The repo root is the site, as on Vercel. .assetsignore lists what may be published.
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    // Keep /grooming.html etc. as they are; "/" is mapped to index.html in _redirects.
+    "html_handling": "none",
+    "not_found_handling": "none",
+    // These paths always run the Worker. Published files are served without it (free requests).
+    // A new api/*.js file also needs a line in ROUTES in cloudflare/worker.mjs.
+    "run_worker_first": ["/api/*", "/robots.txt", "/sitemap.xml", "/assets/videos/*"]
+  },
+  // Second limit for the lead form, shared by all Worker instances in one Cloudflare location.
+  "ratelimits": [
+    { "name": "LEAD_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "workers_dev": true,
+  "preview_urls": true,
+  // Pull request previews. They have no secrets, so their forms don't send anything.
+  "previews": {
+    "ratelimits": [
+      { "name": "LEAD_LIMIT", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
+    ]
+  },
+  // Keeps variables that were set in the dashboard when a new version is deployed.
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

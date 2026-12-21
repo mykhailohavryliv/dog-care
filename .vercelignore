@@ -1,0 +1,15 @@
+# Not part of the site: kept out of the Vercel deployment so they aren't served publicly.
+.claude
+.github
+legacy
+telegram-proxy
+tests
+AUDIT.md
+ADMIN_PLAN.md
+CLAUDE.md
+README.md
+firestore.rules
+src
+scripts
+package.json
+package-lock.json

@@ -378,8 +378,7 @@
   }
 
   // ═══════════════════ UPLOADS ═══════════════════
-  const CLOUDINARY_CLOUD_NAME = "dfmxtawwk";
-  const CLOUDINARY_PRESET = "dog_care_unsigned";
+  // Uploads are signed by /api/cloudinary-sign (admins only, secret stays on Vercel).
 
   // Downscale + re-encode in the browser before upload
   // type: output format; "image/png" keeps transparency (cut-out photos)
@@ -410,15 +409,33 @@
     return new Promise((r) => canvas.toBlob(r, type || "image/jpeg", quality));
   }
 
-  // → Cloudinary (unsigned upload preset); resolves to { secure_url, public_id, ... }
+  // Signature for one upload from /api/cloudinary-sign; the server checks that we are an admin.
+  async function cloudinarySignature() {
+    const user = firebase.auth().currentUser;
+    if (!user) throw new Error("Увійдіть знову, щоб завантажувати фото.");
+    const resp = await fetch("/api/cloudinary-sign", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + (await user.getIdToken()) },
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok) return data;
+    if (data.error === "not-configured")
+      throw new Error("Завантаження фото не налаштоване: додайте CLOUDINARY_API_KEY і CLOUDINARY_API_SECRET у Vercel.");
+    if (resp.status === 401) throw new Error("Немає прав завантажувати фото (потрібен обліковий запис адміна).");
+    throw new Error("Не вдалося підготувати завантаження (" + (data.error || "HTTP " + resp.status) + ").");
+  }
+
+  // → Cloudinary (signed upload); resolves to { secure_url, public_id, ... }
   async function uploadToCloudinary(blob) {
+    const sig = await cloudinarySignature();
     const fd = new FormData();
     fd.append("file", blob);
-    fd.append("upload_preset", CLOUDINARY_PRESET);
-    const resp = await fetch("https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME + "/image/upload", { method: "POST", body: fd });
+    ["api_key", "timestamp", "folder", "allowed_formats", "signature"].forEach((k) =>
+      fd.append(k, k === "api_key" ? sig.apiKey : sig[k]),
+    );
+    const resp = await fetch("https://api.cloudinary.com/v1_1/" + sig.cloudName + "/image/upload", { method: "POST", body: fd });
     const data = await resp.json();
-    if (!data.secure_url)
-      throw new Error("Помилка Cloudinary: " + ((data.error && data.error.message) || "перевір cloud name / назву пресета"));
+    if (!data.secure_url) throw new Error("Помилка Cloudinary: " + ((data.error && data.error.message) || "HTTP " + resp.status));
     return data;
   }
 

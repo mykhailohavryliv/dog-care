@@ -489,10 +489,7 @@
       { num: "500+", label: "щасливих клієнтів" },
       { num: "100%", label: "прозорість" },
     ],
-    phone1: "+380 66 723 51 02",
-    phone2: "+380 98 901 39 88",
-    instagram: "dog_care_grooming_if",
-    address: "вул. Молодіжка, 40, Івано-Франківськ",
+    // phones, instagram and address moved to CONTACTS (shared by both pages)
   };
 
   // Line icons for pricing / grooming cards (inner SVG markup, 24×24 viewBox, stroke = currentColor).
@@ -551,7 +548,7 @@
   // index.html texts by section. Titles: *word* = accent, \n = line break.
   const HOME = {
     "seo": {
-      "title": "Dog Care",
+      "title": "Dog Care — дресирування, зооготель і грумінг в Івано-Франківську",
       "description": "Dog Care — школа тренувань для собак, зооготель і грумінг в Івано‑Франківську. Виховуємо щасливих хвостиків і спокійних господарів без криків і стресу.",
       "ogImage": ""
     },
@@ -597,7 +594,7 @@
           "sub": "До кожного вихованця"
         }
       ],
-      "img": "assets/images/dog%20about.png",
+      "img": "assets/images/dog-about.webp",
       "imgAlt": "Школа №1 у Івано-Франківську · 300+ вивчених собак"
     },
     "services": {
@@ -781,23 +778,23 @@
           "links": [
             {
               "label": "Курс кінології",
-              "href": "#"
+              "href": "#services"
             },
             {
               "label": "Корекція поведінки",
-              "href": "#"
+              "href": "#services"
             },
             {
               "label": "Грумінг",
-              "href": "#"
+              "href": "grooming.html"
             },
             {
               "label": "Зоо‑готель",
-              "href": "#"
+              "href": "#services"
             },
             {
               "label": "Виїзні заняття",
-              "href": "#"
+              "href": "#kinolog"
             }
           ]
         },
@@ -806,23 +803,23 @@
           "links": [
             {
               "label": "Про нас",
-              "href": "#"
+              "href": "#about"
             },
             {
               "label": "Команда",
-              "href": "#"
+              "href": "#team"
             },
             {
-              "label": "Блог",
-              "href": "#"
+              "label": "Ціни",
+              "href": "#pricing"
             },
             {
-              "label": "Випускники",
-              "href": "#"
+              "label": "Відгуки",
+              "href": "#testimonials"
             },
             {
-              "label": "Партнери",
-              "href": "#"
+              "label": "Контакти",
+              "href": "#contact"
             }
           ]
         }
@@ -832,11 +829,7 @@
       "legal": [
         {
           "label": "Політика конфіденційності",
-          "href": "#"
-        },
-        {
-          "label": "Умови",
-          "href": "#"
+          "href": "privacy.html"
         }
       ]
     }
@@ -845,7 +838,7 @@
   // publishes one, the page keeps reading the legacy grm_photos collection.
   const GROOMING_PAGE = {
     "seo": {
-      "title": "Dog Care · Грумінг",
+      "title": "Грумінг собак і котів в Івано-Франківську · Dog Care",
       "description": "Грумінг-салон Dog Care в Івано-Франківську: гігієнічний догляд, стрижки для собак усіх порід і котів. Перша прозора територія грумінгу — процес видно крізь скляні стіни.",
       "ogImage": ""
     },
@@ -858,11 +851,11 @@
       "eyebrow": "Чому нас обирають",
       "title": "Чому Dog Care — *це більше, ніж грумінг*",
       "breedsTitle": "Всі породи",
-      "breedsImg": "assets/images/бенто.png",
-      "afterImg": "assets/images/dog-clean.png",
+      "breedsImg": "assets/images/bento.webp",
+      "afterImg": "assets/images/dog-clean.webp",
       "afterAlt": "Чистий доглянутий пес — після грумінгу",
       "afterLabel": "Після",
-      "beforeImg": "assets/images/dog-dirty.png",
+      "beforeImg": "assets/images/dog-dirty.webp",
       "beforeAlt": "Брудний пес — до грумінгу",
       "beforeLabel": "До",
       "stats": [
@@ -1047,15 +1040,11 @@
         }
       ],
       "contactsTitle": "Контакти",
-      "copyright": "© 2026 Dog Care grooming. All rights reserved.",
+      "copyright": "© 2026 Dog Care grooming. Усі права захищені.",
       "legal": [
         {
-          "label": "Privacy Policy",
-          "href": "#"
-        },
-        {
-          "label": "Terms",
-          "href": "#"
+          "label": "Політика конфіденційності",
+          "href": "privacy.html"
         }
       ]
     },
@@ -1313,8 +1302,22 @@
   }
 
   // Image URL from content: http(s) or a relative path; anything else → ""
+  // Bundled images that were re-encoded (PNG → WebP, ~10× smaller). Published content may still
+  // hold the old path, so it is mapped here; the old files are gone.
+  const MOVED_IMAGES = {
+    "assets/images/dog-dirty.png": "assets/images/dog-dirty.webp",
+    "assets/images/dog-clean.png": "assets/images/dog-clean.webp",
+    "assets/images/бенто.png": "assets/images/bento.webp",
+    "assets/images/%D0%B1%D0%B5%D0%BD%D1%82%D0%BE.png": "assets/images/bento.webp",
+    "assets/images/dog about.png": "assets/images/dog-about.webp",
+    "assets/images/dog%20about.png": "assets/images/dog-about.webp",
+    "assets/images/footer pictures.png": "assets/images/footer-pictures.webp",
+    "assets/images/footer%20pictures.png": "assets/images/footer-pictures.webp",
+  };
+
   function safeImg(u) {
     u = safeUrl(u);
+    if (MOVED_IMAGES[u.replace(/^\.?\//, "")]) u = MOVED_IMAGES[u.replace(/^\.?\//, "")];
     return u && u !== "#" && !/^(mailto|tel|viber|tg):/i.test(u) ? u : "";
   }
 
@@ -1344,8 +1347,64 @@
   // Instagram handle without @ (accepts a full URL too)
   // <title>, description and Open Graph tags from a page's `seo` block. Search engines that run JS see
   // these; link previews (Telegram, Facebook) read the static defaults written in each page's <head>.
-  function applySeo(seo) {
+  // "Пн–Нд · 8:00 — 21:00" → "Mo-Su 08:00-21:00" (schema.org openingHours); "" if not that shape.
+  function openingHours(text) {
+    const days = { пн: "Mo", вт: "Tu", ср: "We", чт: "Th", пт: "Fr", сб: "Sa", нд: "Su" };
+    const m = String(text || "")
+      .toLowerCase()
+      .match(/^\s*(пн|вт|ср|чт|пт|сб|нд)\s*[–—-]\s*(пн|вт|ср|чт|пт|сб|нд)\D*?(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})\s*$/);
+    if (!m) return "";
+    const t = (h, mm) => h.padStart(2, "0") + ":" + mm;
+    return days[m[1]] + "-" + days[m[2]] + " " + t(m[3], m[4]) + "-" + t(m[5], m[6]);
+  }
+
+  // schema.org LocalBusiness for search engines, from the editable contacts.
+  function businessLd(contacts, page) {
+    const c = contacts || {};
+    const g = page === "grooming";
+    const phones = g ? ((c.grooming || {}).phones || []).filter(Boolean) : [(c.school || {}).phone].filter(Boolean);
+    const ld = {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: g ? "Dog Care · Грумінг" : "Dog Care",
+      url: location.origin + (g ? "/grooming.html" : "/"),
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: c.address || undefined,
+        addressLocality: c.city || undefined,
+        addressCountry: "UA",
+      },
+      telephone: phones[0] || undefined,
+      email: c.email || undefined,
+      openingHours: (!g && openingHours((c.school || {}).hours)) || undefined,
+    };
+    return JSON.stringify(ld);
+  }
+
+  // Page <head>: title, description, share card, canonical URL and LocalBusiness data.
+  // opts: { contacts, page: "home" | "grooming" }
+  function applySeo(seo, opts) {
     if (!seo || typeof document === "undefined") return;
+    const head = document.head;
+    // canonical: this page without query (?preview=1) or hash; "/index.html" → "/"
+    const canonical = location.origin + location.pathname.replace(/\/index\.html$/, "/");
+    let link = head.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "canonical";
+      head.appendChild(link);
+    }
+    link.href = canonical;
+    if (opts && opts.contacts) {
+      let ld = document.getElementById("dc-ld");
+      if (!ld) {
+        ld = document.createElement("script");
+        ld.type = "application/ld+json";
+        ld.id = "dc-ld";
+        head.appendChild(ld);
+      }
+      ld.textContent = businessLd(opts.contacts, opts.page);
+    }
     if (seo.title) document.title = seo.title;
     const meta = (attr, name, value) => {
       if (!value) return; // empty field: keep the static default from <head>
@@ -1360,6 +1419,7 @@
     meta("name", "description", seo.description);
     meta("property", "og:title", seo.title);
     meta("property", "og:description", seo.description);
+    meta("property", "og:url", canonical);
     let img = "";
     const u = seo.ogImage ? safeUrl(seo.ogImage) : "";
     try {
@@ -1476,6 +1536,8 @@
   //           never writes to the cache, so visitors' (and the admin's own) normal view stays clean.
   const PREVIEW = typeof location !== "undefined" && /[?&]preview=1(&|$)/.test(location.search);
   const AUTH_SDK = "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js";
+  // Subresource Integrity of AUTH_SDK: change both together (same version as the <script> tags).
+  const AUTH_SDK_SRI = "sha384-xD1t9dGSVKobUztxDkv6xUI0H4AnFz0NxwlgDJJ7FDlblG9xxr1Z9iauCZuJYj6p";
 
   function lsGet(k) {
     try {
@@ -1512,10 +1574,14 @@
       });
   }
 
-  function loadScript(src) {
+  function loadScript(src, integrity) {
     return new Promise((res, rej) => {
       const s = document.createElement("script");
       s.src = src;
+      if (integrity) {
+        s.integrity = integrity;
+        s.crossOrigin = "anonymous";
+      }
       s.onload = res;
       s.onerror = () => rej(new Error("Не вдалося завантажити " + src));
       document.head.appendChild(s);
@@ -1524,7 +1590,7 @@
 
   // Resolves to the signed-in Firebase user (or null) — only used in preview mode
   async function previewUser() {
-    if (!firebase.auth) await loadScript(AUTH_SDK);
+    if (!firebase.auth) await loadScript(AUTH_SDK, AUTH_SDK_SRI);
     return new Promise((res) => {
       const off = firebase.auth().onAuthStateChanged((u) => {
         if (typeof off === "function") off();
@@ -1648,6 +1714,7 @@
     igHandle,
     youtubeId,
     applySeo,
+    openingHours,
     bind,
   };
 })();

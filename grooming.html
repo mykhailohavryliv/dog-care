@@ -4979,9 +4979,12 @@
                 <option>Додаткова послуга</option>
               </select>
             </div>
-            <div class="bk-field">
+            <div class="bk-field" id="bk-field-datetime">
               <label for="bk-datetime">Бажана дата та час</label>
-              <input type="datetime-local" id="bk-datetime" />
+              <input type="datetime-local" id="bk-datetime" aria-describedby="bk-datetime-err" />
+              <span class="bk-error-msg" id="bk-datetime-err" role="alert"
+                >Салон працює щодня з 8:00 до 21:00. Оберіть час у цьому проміжку.</span
+              >
             </div>
           </div>
           <div class="bk-field">
@@ -6096,6 +6099,23 @@
           return ok;
         }
 
+        /* Opening hours 8:00–21:00; the date is optional, so an empty value is fine. */
+        function bkValidateDatetime() {
+          var val = document.getElementById("bk-datetime").value;
+          var ok = true;
+          if (val) {
+            var m = /T(\d{2}):(\d{2})/.exec(val);
+            if (m) {
+              var mins = Number(m[1]) * 60 + Number(m[2]);
+              ok = mins >= 8 * 60 && mins <= 21 * 60;
+            }
+          }
+          bkSetError("bk-field-datetime", !ok);
+          return ok;
+        }
+        document.getElementById("bk-datetime").addEventListener("change", bkValidateDatetime);
+        document.getElementById("bk-datetime").addEventListener("input", bkValidateDatetime);
+
         /* Real-time validation on blur */
         document
           .getElementById("bk-name")
@@ -6124,7 +6144,8 @@
           /* Validate all required fields before sending */
           var nameOk = bkValidateName();
           var phoneOk = bkValidatePhone();
-          if (!nameOk || !phoneOk) {
+          var timeOk = bkValidateDatetime();
+          if (!nameOk || !phoneOk || !timeOk) {
             /* Scroll first error into view */
             var firstErr = document.querySelector(
               "#bk-form .bk-has-error input",

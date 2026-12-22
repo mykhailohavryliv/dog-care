@@ -36,6 +36,57 @@ test("booking form rejects an incomplete phone and sends nothing", async ({ page
   expect(leads).toHaveLength(0);
 });
 
+function futureAt(time) {
+  const d = new Date(Date.now() + 3 * 86400000);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${time}`;
+}
+
+async function fillRequired(page) {
+  await page.locator("#bk-name").fill("Марія");
+  await page.locator("#bk-phone").fill("0661308884");
+}
+
+test("booking form shows the opening hours for a time outside them and sends nothing", async ({ page, leads }) => {
+  await fillRequired(page);
+  await page.locator("#bk-datetime").fill(futureAt("03:00"));
+  await page.locator(".bk-submit").click();
+
+  await expect(page.locator("#bk-datetime-err")).toBeVisible();
+  await expect(page.locator("#bk-datetime-err")).toContainText("8:00");
+  await expect(page.locator("#bk-datetime-err")).toContainText("21:00");
+  await expect(page.locator("#bk-form")).toBeVisible();
+  expect(leads).toHaveLength(0);
+});
+
+test("booking form accepts a time within the opening hours without a hint", async ({ page, leads }) => {
+  await fillRequired(page);
+  await page.locator("#bk-datetime").fill(futureAt("10:30"));
+  await expect(page.locator("#bk-datetime-err")).toBeHidden();
+  await page.locator(".bk-submit").click();
+
+  await expect(page.locator("#bk-success")).toBeVisible();
+  expect(leads).toHaveLength(1);
+});
+
+test("booking form still treats the date as optional", async ({ page, leads }) => {
+  await fillRequired(page);
+  await page.locator(".bk-submit").click();
+
+  await expect(page.locator("#bk-success")).toBeVisible();
+  await expect(page.locator("#bk-datetime-err")).toBeHidden();
+  expect(leads).toHaveLength(1);
+});
+
+test("booking form does not accept a past date", async ({ page, leads }) => {
+  await fillRequired(page);
+  await page.locator("#bk-datetime").fill("2020-01-01T10:00");
+  await page.locator(".bk-submit").click();
+
+  await expect(page.locator("#bk-success")).toBeHidden();
+  expect(leads).toHaveLength(0);
+});
+
 test("booking dialog closes on Escape", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator("#booking-modal")).toHaveAttribute("aria-hidden", "true");

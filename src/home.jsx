@@ -574,9 +574,11 @@ Object.assign(window, { Nav, Hero });
 // Dog Care — middle sections
 
 function Services() {
-  const SERVICES = SITE.services;
+  const SERVICES = (SITE.services || []).filter(Boolean);
   const [active, setActive] = useState(0);
   const s = SERVICES[active] || SERVICES[0];
+  // No services: the section has nothing to show, the rest of the page still works.
+  if (!s) return null;
   return (
     <section
       className="dc-section dc-section-light dc-services-section"
@@ -633,7 +635,7 @@ function Services() {
             <h3>{s.title}</h3>
             <p>{s.desc}</p>
             <ul className="dc-service-features">
-              {s.features.map((f) => (
+              {(s.features || []).map((f) => (
                 <li key={f}>
                   <span className="dc-check">
                     <svg

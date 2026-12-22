@@ -217,6 +217,15 @@
   }
 
   // ═══════════════════ PUBLISH ═══════════════════
+  function isEmptyList(json) {
+    try {
+      const v = JSON.parse(json);
+      return Array.isArray(v) && !v.filter(Boolean).length;
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function publishKey(key, force) {
     const pubRef = pubCol().doc(key);
     const dRef = draftCol().doc(key);
@@ -230,6 +239,10 @@
       }
       const dd = d.data();
       const pd = p.exists ? p.data() : null;
+      if (key === "services" && isEmptyList(dd.json)) {
+        problem = "empty";
+        return;
+      }
       if (!force && ms(pd && pd.updatedAt) !== ms(dd.baseUpdatedAt)) {
         problem = { by: (pd && pd.publishedBy) || "", at: ms(pd && pd.updatedAt) };
         return;
@@ -250,6 +263,12 @@
     if (problem === "nodraft") {
       await loadKey(key);
       return "nodraft";
+    }
+    if (problem === "empty") {
+      alert(
+        "«" + DCContent.DOC_LABELS[key] + "»: список порожній, тому його не опубліковано. Додайте хоча б одну послугу й збережіть чернетку. Опублікована версія не змінилась.",
+      );
+      return "skipped";
     }
     if (problem) {
       if (

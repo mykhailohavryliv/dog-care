@@ -57,3 +57,28 @@ test.describe("when the server fails", () => {
     await expect(f.locator('button[type="submit"]')).toBeEnabled();
   });
 });
+
+test.describe("with no services", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("dc_services", "[]");
+      localStorage.setItem("dc_content_schema", "99");
+    });
+    await page.goto("/index.html");
+  });
+
+  test("the home page still renders the other sections", async ({ page }) => {
+    await expect(page.locator("h1")).toBeVisible();
+    for (const id of ["about", "team", "pricing", "contact"]) await expect(page.locator(`#${id}`), id).toBeVisible();
+  });
+
+  test("the contact form still sends a lead", async ({ page, leads }) => {
+    const f = form(page);
+    await f.getByLabel("Ваше ім'я").fill("Олена");
+    await f.getByLabel("Телефон").fill("0661308884");
+    await f.getByLabel("Кличка та порода").fill("Рекс, лабрадор");
+    await f.locator('button[type="submit"]').click();
+    await expect(page.locator("#contact").getByRole("status")).toBeVisible();
+    expect(leads).toHaveLength(1);
+  });
+});

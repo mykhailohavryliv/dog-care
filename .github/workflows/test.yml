@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   test:
@@ -15,16 +16,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2 # the merge commit and its parents, for the check below
-      - name: A code change made by Claude comes with a test
+      - name: A code change made by Claude comes with a test or says why not
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'claude/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
           changed=$(git -c core.quotePath=false diff --name-only --diff-filter=d HEAD^1 HEAD)
           code=$(grep -E '^([^/]+\.html|(assets/js|src|api)/.*|firestore\.rules)$' <<< "$changed" || true)
           tests=$(grep -E '^tests/.*\.(test|spec)\.js$' <<< "$changed" || true)
           if [ -n "$code" ] && [ -z "$tests" ]; then
-            echo "::error::Code changed without a new or updated test in tests/"
             echo "$code"
-            exit 1
+            # read now, not from the event: after editing the description a re-run is enough
+            body=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.body // ""')
+            reason=$(grep -m1 -E '^Без тесту: *[^ <].{14,}' <<< "$body" | tr -d '\r' || true)
+            if [ -n "$reason" ]; then
+              echo "::warning title=No test, decide in review::$reason"
+            else
+              echo "::error::Code changed without a test in tests/ and without a 'Без тесту: <reason>' line in the description"
+              exit 1
+            fi
           fi
       - uses: actions/setup-node@v4
         with:

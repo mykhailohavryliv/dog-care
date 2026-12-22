@@ -1939,11 +1939,14 @@
             createdAt: firebase.firestore.FieldValue.serverTimestamp(),
           };
           // New account → admin right away; existing account → invite it claims on login
+          // An invite that already exists is left as it is (the rules don't allow rewriting it): just resend the email.
+          let resent = false;
           if (uid) await adminsCol().doc(uid).set(data);
+          else if ((await invitesCol().doc(email).get()).exists) resent = true;
           else await invitesCol().doc(email).set(data);
           await firebase.auth().sendPasswordResetEmail(email);
           input.value = "";
-          toast("✅ Адміна додано, лист надіслано на " + email);
+          toast(resent ? "✅ Запрошення вже є, лист надіслано повторно на " + email : "✅ Адміна додано, лист надіслано на " + email);
           renderAdmins();
         } catch (e) {
           console.error("addAdmin error:", e);

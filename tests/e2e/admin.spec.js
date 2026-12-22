@@ -86,3 +86,53 @@ test("an empty services list is not published", async ({ page }) => {
   expect(dialogs[0]).toContain("порожній");
   expect(await page.evaluate(() => window.__store.get("site_content/services").json)).toBe(published);
 });
+
+test("text typed while a draft is being saved stays and keeps the unsaved bar", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "home");
+  await openSection(page, "SEO і превʼю посилань");
+
+  const title = page.locator(".ff-input").first();
+  const bar = page.locator("#save-bar");
+  await title.fill("Перший");
+  await expect(bar).toBeVisible();
+
+  // slow network: the write only finishes when the test lets it
+  await page.evaluate(() => {
+    const db = window.firebase.firestore();
+    const run = db.runTransaction;
+    window.__release = null;
+    db.runTransaction = async (fn) => {
+      await new Promise((r) => (window.__release = r));
+      return run(fn);
+    };
+  });
+  await page.locator(".sb-save").click();
+  await page.waitForFunction(() => window.__release);
+  await title.press("End");
+  await title.pressSequentially(" і більше");
+  await page.evaluate(() => window.__release());
+
+  await expect(page.locator(".sb-save")).toBeEnabled();
+  await expect(title).toHaveValue("Перший і більше");
+  await expect(bar).toBeVisible();
+
+  // second save writes all the text
+  await page.evaluate(() => {
+    const db = window.firebase.firestore();
+    db.runTransaction = (fn) => fn({ get: (r) => r.get(), set: (r, d) => window.__store.set(r.path, d), delete: (r) => window.__store.delete(r.path) });
+  });
+  await page.locator(".sb-save").click();
+  await expect(bar).toBeHidden();
+  const saved = await page.evaluate(() => JSON.parse(window.__store.get("site_content_draft/home").json).seo.title);
+  expect(saved).toBe("Перший і більше");
+});
+
+test("nothing typed during a save hides the unsaved bar", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "home");
+  await openSection(page, "SEO і превʼю посилань");
+  await page.locator(".ff-input").first().fill("Назва");
+  await page.locator(".sb-save").click();
+  await expect(page.locator("#save-bar")).toBeHidden();
+});

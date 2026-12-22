@@ -20,7 +20,7 @@
   const json = (v) => JSON.stringify(v);
   const me = () => (firebase.auth().currentUser && firebase.auth().currentUser.email) || "";
   const fmtTime = (m) =>
-    m ? new Date(m).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+    m ? new Date(m).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
   const Store = {
     pub: {}, //    key → { value, schema, updatedAt(ms|null), publishedBy }

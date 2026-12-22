@@ -338,11 +338,12 @@
       /* ── GRID CARDS ── */
       .items-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
         gap: 14px;
       }
 
       .item-card {
+        min-width: 0;
         background: white;
         border: 1.5px solid var(--border);
         border-radius: 14px;
@@ -376,11 +377,13 @@
         min-width: 0;
       }
       .ic-title {
+        overflow-wrap: anywhere;
         font-weight: 700;
         font-size: 14px;
         line-height: 1.35;
       }
       .ic-sub {
+        overflow-wrap: anywhere;
         font-size: 12px;
         color: var(--muted);
         margin-top: 2px;

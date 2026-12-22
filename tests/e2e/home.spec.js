@@ -82,3 +82,15 @@ test.describe("with no services", () => {
     expect(leads).toHaveLength(1);
   });
 });
+
+test("images whose size comes from the file reserve their space", async ({ page }) => {
+  // the others sit in boxes with a fixed aspect-ratio / absolute fill
+  for (const sel of [".dc-process-center", ".dc-about-dog"]) {
+    const img = page.locator(sel);
+    await expect(img, sel).toHaveAttribute("width", /^\d+$/);
+    await expect(img, sel).toHaveAttribute("height", /^\d+$/);
+  }
+  // attributes don't stretch the photo: rendered ratio equals the file's
+  const r = await page.locator(".dc-process-center").evaluate((i) => i.getBoundingClientRect());
+  expect(r.width / r.height).toBeCloseTo(316 / 447, 1);
+});

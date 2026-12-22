@@ -721,6 +721,8 @@ function Process() {
             className="dc-process-center"
             src={DCContent.safeImg(P.img)}
             alt=""
+            width="316"
+            height="447"
           />
         </div>
       </div>
@@ -1890,6 +1892,8 @@ function AboutBlock() {
               className="dc-about-dog"
               src={DCContent.safeImg(A.img)}
               alt={A.imgAlt}
+              width="900"
+              height="1015"
             />
           </div>
         </div>

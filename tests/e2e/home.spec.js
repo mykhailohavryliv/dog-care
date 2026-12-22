@@ -1,0 +1,59 @@
+const { test, expect } = require("./fixtures");
+const { normalize } = require("../../assets/js/lead.js");
+
+const form = (page) => page.locator("#contact form");
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/index.html");
+});
+
+test("home page renders its main sections", async ({ page }) => {
+  await expect(page).toHaveTitle(/Dog Care/);
+  await expect(page.locator("h1")).toBeVisible();
+  for (const id of ["about", "services", "team", "pricing", "contact"])
+    await expect(page.locator(`#${id}`), id).toBeVisible();
+});
+
+test("contact form sends the lead and thanks the visitor", async ({ page, leads }) => {
+  const f = form(page);
+  await f.getByLabel("Ваше ім'я").fill("Олена");
+  await f.getByLabel("Телефон").fill("0661308884");
+  await f.getByLabel("Кличка та порода").fill("Рекс, лабрадор");
+  await f.locator('button[type="submit"]').click();
+
+  await expect(page.locator("#contact").getByRole("status")).toBeVisible();
+  expect(leads).toHaveLength(1);
+  // the server's own validation accepts exactly what the page posted
+  expect(normalize(leads[0]).lead).toMatchObject({
+    page: "home",
+    name: "Олена",
+    phone: "+380 66 130 88 84",
+    pet: "Рекс, лабрадор",
+  });
+});
+
+test("contact form rejects an incomplete phone and sends nothing", async ({ page, leads }) => {
+  const f = form(page);
+  await f.getByLabel("Ваше ім'я").fill("Олена");
+  await f.getByLabel("Телефон").fill("06613");
+  await f.locator('button[type="submit"]').click();
+
+  await expect(f.getByRole("alert")).toContainText("Перевірте номер");
+  await expect(f.getByLabel("Телефон")).toBeFocused();
+  expect(leads).toHaveLength(0);
+});
+
+test.describe("when the server fails", () => {
+  test.use({ leadStatus: 500 });
+
+  test("contact form shows an error and keeps what was typed", async ({ page }) => {
+    const f = form(page);
+    await f.getByLabel("Ваше ім'я").fill("Олена");
+    await f.getByLabel("Телефон").fill("0661308884");
+    await f.locator('button[type="submit"]').click();
+
+    await expect(f.getByRole("alert")).toContainText("Не вдалося надіслати заявку");
+    await expect(f.getByLabel("Ваше ім'я")).toHaveValue("Олена");
+    await expect(f.locator('button[type="submit"]')).toBeEnabled();
+  });
+});

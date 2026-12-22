@@ -1,0 +1,50 @@
+# @claude in an issue or a pull request → Claude works on a branch; a person opens and merges the PR.
+# Off until the repository variable CLAUDE_ENABLED is "true" (also the emergency switch).
+# The repository is public: only people with access to it can start a run.
+name: Claude
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  issues:
+    types: [opened]
+
+concurrency:
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}-${{ contains(github.event.comment.body || github.event.issue.body, '@claude') }}
+  cancel-in-progress: false
+
+jobs:
+  claude:
+    if: >-
+      vars.CLAUDE_ENABLED == 'true' &&
+      contains(github.event.comment.body || github.event.issue.body, '@claude') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # comments by anyone else in this public repository are not shown to Claude
+          include_comments_by_actor: "mykhailohavryliv,*[bot]"
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Bash(npm test),Bash(npm run test:e2e),Bash(npm run build:home)"

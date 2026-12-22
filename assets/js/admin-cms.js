@@ -131,8 +131,10 @@
   async function saveDraft(key, force) {
     const ref = draftCol().doc(key);
     const known = Store.draft[key] ? Store.draft[key].updatedAt : null;
-    const value = Store.work[key];
-    const sameAsPublished = json(value) === Store.pubMerged[key];
+    // Snapshot now: the admin can keep typing into Store.work[key] while the transaction runs,
+    // and what becomes the saved baseline must be what was actually written.
+    const written = json(Store.work[key]);
+    const sameAsPublished = written === Store.pubMerged[key];
     let conflict = null;
     await db().runTransaction(async (tx) => {
       const snap = await tx.get(ref);
@@ -149,7 +151,7 @@
       }
       const base = cur ? cur.baseUpdatedAt || null : Store.pub[key].updatedAt ? firebase.firestore.Timestamp.fromMillis(Store.pub[key].updatedAt) : null;
       tx.set(ref, {
-        json: json(value),
+        json: written,
         schema: DCContent.SCHEMA,
         baseUpdatedAt: base,
         savedBy: me(),
@@ -177,7 +179,7 @@
           savedBy: d.data.savedBy || "",
         }
       : null;
-    Store.base[key] = json(value);
+    Store.base[key] = written;
     return "saved";
   }
 

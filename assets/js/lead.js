@@ -125,20 +125,35 @@
     return lines.join("\n");
   }
 
+  // How long the browser waits for the server before giving up.
+  const SEND_TIMEOUT_MS = 15000;
+
   // Browser: post a lead. Resolves on success, throws otherwise (callers show their own
-  // friendly message; the error text is for the console only).
-  async function send(lead) {
-    const res = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(lead),
-    });
-    if (!res.ok) throw new Error("Lead not sent: HTTP " + res.status);
+  // friendly message; the error text is for the console only). A server that doesn't answer
+  // within `timeoutMs` counts as a failure, so the form can show the error and be resubmitted.
+  async function send(lead, timeoutMs) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs || SEND_TIMEOUT_MS);
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lead),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) throw new Error("Lead not sent: HTTP " + res.status);
+    } catch (err) {
+      if (ctrl.signal.aborted) throw new Error("Lead not sent: timeout");
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   return {
     ENDPOINT,
     LIMITS,
+    SEND_TIMEOUT_MS,
     formatPhone,
     isValidPhone,
     escapeHtml,

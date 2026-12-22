@@ -31,7 +31,8 @@ lead pipeline — `assets/js/lead.js` and `api/send-telegram.js`:
 node --test 'tests/*.test.js'      # or: npm test
 ```
 
-Browser tests (Playwright, desktop and mobile) cover both booking forms and the home page sections:
+Browser tests (Playwright, desktop and mobile) cover both booking forms, the home page sections and a few
+admin screens:
 
 ```
 npx playwright install chromium   # once
@@ -42,7 +43,10 @@ They run offline (`tests/e2e/fixtures.js`): CDN libraries come from `node_module
 so pages show the defaults, and `/api/send-telegram` is mocked. When changing the version of React or
 GSAP on a page, change it in `package.json` and in `fixtures.js` too.
 
-Everything else (the admin panel, drafts, uploads) is verified by opening the page in a browser and
+Admin tests (`tests/e2e/admin.spec.js`) open `admin.html` with a signed-in admin and an in-memory,
+read-only Firestore from `tests/e2e/admin-firebase.js`. Saving, publishing and uploads aren't stubbed yet.
+
+Everything else (most of the admin panel, drafts, uploads) is verified by opening the page in a browser and
 exercising the flow.
 
 ## Working on a task (people and agents)

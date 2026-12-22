@@ -10,7 +10,7 @@
     "binding": "ASSETS",
     // Keep /grooming.html etc. as they are; "/" is mapped to index.html in _redirects.
     "html_handling": "none",
-    "not_found_handling": "none",
+    "not_found_handling": "404-page",
     // These paths always run the Worker. Published files are served without it (free requests).
     // A new api/*.js file also needs a line in ROUTES in cloudflare/worker.mjs.
     "run_worker_first": ["/api/*", "/robots.txt", "/sitemap.xml", "/assets/videos/*"]

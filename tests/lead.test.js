@@ -158,3 +158,27 @@ test("buildMessage: home lead has no date line", () => {
   assert.ok(!msg.includes("Бажана дата"));
   assert.ok(msg.includes("💬 <b>Повідомлення:</b> —"));
 });
+
+test("send gives up when the server doesn't answer (D-24)", async () => {
+  const realFetch = global.fetch;
+  global.fetch = (url, opts) =>
+    new Promise((_, reject) => {
+      opts.signal.addEventListener("abort", () => reject(new Error("aborted")));
+    });
+  try {
+    assert.equal(L.SEND_TIMEOUT_MS, 15000);
+    await assert.rejects(L.send({ name: "Анна" }, 50), /timeout/);
+  } finally {
+    global.fetch = realFetch;
+  }
+});
+
+test("send resolves when the server answers in time", async () => {
+  const realFetch = global.fetch;
+  global.fetch = async () => ({ ok: true, status: 200 });
+  try {
+    await L.send({ name: "Анна" }, 50);
+  } finally {
+    global.fetch = realFetch;
+  }
+});

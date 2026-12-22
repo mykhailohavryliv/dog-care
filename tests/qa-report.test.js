@@ -1,0 +1,51 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { report } = require("../.github/qa/report.js");
+
+const run = (title, status = "passed") => ({
+  title,
+  tests: [
+    {
+      projectName: "desktop",
+      status: { passed: "expected", failed: "unexpected", skipped: "skipped" }[status],
+      results: [{ status }],
+    },
+  ],
+});
+const verdict = (ids, specs) =>
+  report({
+    claims: ids && { criteria: ids.map((id) => ({ id, text: "текст" })), not_checked: [] },
+    results: specs && { suites: [{ specs }] },
+    issue: 1,
+    runUrl: "https://example.test",
+  }).split("\n")[0];
+
+test("green only when every criterion has a passing test", () => {
+  assert.match(verdict(["K1", "K2"], [run("K1: а"), run("K2: б")]), /✅/);
+  assert.match(verdict(["K1", "K2"], [run("K1: а")]), /⚠️/);
+  assert.match(verdict(["K1"], [run("K10: а")]), /⚠️/);
+});
+
+test("a failed or skipped test and a successful attack are problems", () => {
+  assert.match(verdict(["K1"], [run("K1: а", "failed")]), /❌/);
+  assert.match(verdict(["K1"], [run("K1: а", "skipped")]), /❌/);
+  assert.match(verdict(["K1"], [run("K1: а"), run("X: б", "failed")]), /❌/);
+});
+
+test("never green when the agent or the test run gave nothing", () => {
+  assert.match(verdict(null, null), /⚠️/);
+  assert.match(verdict(null, [run("K1: а")]), /⚠️/);
+  assert.match(verdict(["K1"], null), /⚠️/);
+});
+
+test("text from the agent can't mention people or break the table", () => {
+  const out = report({
+    claims: { criteria: [{ id: "K1", text: "@someone <img> a | b\nc" }], not_checked: [] },
+    results: { suites: [{ specs: [run("K1: а")] }] },
+    issue: 1,
+    runUrl: "https://example.test",
+  });
+  const row = out.split("\n").find((l) => l.startsWith("| K1."));
+  assert.equal(row.split("|").length, 5);
+  assert.doesNotMatch(row, /@|<img/);
+});

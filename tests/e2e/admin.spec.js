@@ -167,3 +167,22 @@ test("import accepts a section with correct types and without newer optional fie
   expect(msg).toContain("Імпортувати як чернетки");
   expect(msg).not.toContain("хибний тип");
 });
+
+test("import accepts a service with an empty price (a cleared number field)", async ({ page }) => {
+  const msg = await importFile(page, { app: "dog-care", docs: { services: [{ id: "kinology", price: "" }] } });
+  expect(msg).toContain("Імпортувати як чернетки");
+  expect(msg).not.toContain("хибний тип");
+});
+
+test("import accepts a trainer with empty stats.years", async ({ page }) => {
+  const msg = await importFile(page, { app: "dog-care", docs: { trainers: [{ name: "Вікторія", stats: { years: "" } }] } });
+  expect(msg).toContain("Імпортувати як чернетки");
+  expect(msg).not.toContain("хибний тип");
+});
+
+test("import rejects a service with a non-numeric price", async ({ page }) => {
+  const msg = await importFile(page, { app: "dog-care", docs: { services: [{ id: "kinology", price: "abc" }] } });
+  expect(msg).toContain("хибний тип");
+  expect(msg).toContain("price");
+  expect(msg).not.toContain("Імпортувати як чернетки");
+});

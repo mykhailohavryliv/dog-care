@@ -810,6 +810,8 @@
   function badField(saved, def, path) {
     const kind = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
     if (def == null) return "";
+    // the editor stores a cleared number field as ""
+    if (kind(def) === "number" && saved === "") return "";
     if (kind(saved) !== kind(def)) return path || "(весь розділ)";
     if (Array.isArray(def)) {
       for (let i = 0; i < saved.length; i++) {

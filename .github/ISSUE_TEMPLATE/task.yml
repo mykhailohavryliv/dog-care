@@ -1,0 +1,28 @@
+name: Задача для фабрики
+description: Невелика задача, яку можна зробити одним pull request
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Що зробити і навіщо
+      description: Одна зміна. Якщо виходить «і ще…», створіть окрему задачу.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерії приймання
+      description: Те, що можна перевірити. З них агент пише тести.
+      placeholder: |
+        - Коли відвідувач …, то …
+        - На телефоні …
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Чого не чіпати
+      placeholder: Адмінку, тексти, правила Firestore…
+  - type: markdown
+    attributes:
+      value: Щоб запустити агента, після створення задачі напишіть у коментарі `@claude зроби цю задачу`.

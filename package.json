@@ -5,10 +5,15 @@
   "scripts": {
     "build:home": "esbuild src/home.jsx --outfile=assets/js/home.js --jsx=transform --target=es2020 --minify --charset=utf8 --legal-comments=none --log-level=warning",
     "dev:cloudflare": "wrangler dev",
-    "test": "node --test 'tests/*.test.js'"
+    "test": "node --test 'tests/*.test.js'",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "esbuild": "0.28.2",
+    "gsap": "3.12.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
     "wrangler": "4.176.2"
   }
 }

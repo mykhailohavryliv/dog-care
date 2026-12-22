@@ -13,6 +13,7 @@ src
 scripts
 package.json
 package-lock.json
+playwright.config.js
 # Cloudflare only
 cloudflare
 wrangler.jsonc

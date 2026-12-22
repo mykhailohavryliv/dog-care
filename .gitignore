@@ -9,6 +9,8 @@ build
 dog header.mov
 *.mov
 .vercel
+.wrangler
+.dev.vars*
 
 # Personal Claude Code settings (paths, permissions) — per developer
 .claude/settings.local.json

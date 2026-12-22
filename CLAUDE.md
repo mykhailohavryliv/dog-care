@@ -95,12 +95,27 @@ vercel --prod     # production deploy
 
 Required Vercel env vars: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (see `api/send-telegram.js`),
 `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (see `api/cloudinary-sign.js`).
-Vercel is the only deployment. (The old GitHub Pages mirror had no `/api`, so its forms couldn't
+The same code also deploys to Cloudflare, see below. (The old GitHub Pages mirror had no `/api`, so its forms couldn't
 work; its workflow was removed.)
 
+### Cloudflare
+
+Cloudflare Workers with static assets, Worker name `dog-care`, config in `wrangler.jsonc`. Cloudflare
+builds the GitHub repo itself: a push to `main` deploys (`npx wrangler deploy`).
+
+- `cloudflare/worker.mjs` runs the same `api/*.js` handlers through a small `(req, res)` adapter. A new
+  handler needs an entry in its `ROUTES`.
+- `.assetsignore` is an allowlist: a new public page or top-level folder must be added there.
+- `_headers` repeats the headers of `vercel.json` for static files, and `SECURITY_HEADERS` in the worker
+  repeats them for its own responses; `tests/cloudflare.test.js` fails if the three differ.
+- Static assets ignore `Range`, and Safari needs `206` to play video, so `/assets/videos/*` goes
+  through the worker. Put new videos there.
+- Secrets have the same names as on Vercel. Local run: put them in `.dev.vars` (git-ignored) and run
+  `npm run dev:cloudflare`.
+
 **Note:** a Telegram bot token previously leaked into git history and was rotated; never commit real
-token values into `api/send-telegram.js` or anywhere else — they belong only in Vercel's encrypted env
-vars.
+token values into `api/send-telegram.js` or anywhere else — they belong only in the encrypted
+variables of Vercel and Cloudflare.
 
 ## Content architecture — how data flows between admin.html and the site
 

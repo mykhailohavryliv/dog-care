@@ -407,6 +407,7 @@
       img.classList.toggle("hidden", !src);
       empty.classList.toggle("hidden", !!src);
       if (src) img.src = src;
+      else img.removeAttribute("src");
       reset.classList.toggle("hidden", !(def && obj[f.key] && obj[f.key] !== def));
     };
     url.addEventListener("input", () => {

@@ -805,6 +805,39 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // First nested field whose type differs from the default's, as a path ("hero.title", "items[2].price"), or "".
+  // Fields the defaults don't have (optional ones, the gallery) are not checked.
+  function badField(saved, def, path) {
+    const kind = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
+    if (def == null) return "";
+    if (kind(saved) !== kind(def)) return path || "(весь розділ)";
+    if (Array.isArray(def)) {
+      for (let i = 0; i < saved.length; i++) {
+        const el = saved[i];
+        const at = path + "[" + i + "]";
+        if (kind(def[0]) !== "object") {
+          const bad = def.length ? badField(el, def[0], at) : "";
+          if (bad) return bad;
+          continue;
+        }
+        if (kind(el) !== "object") return at;
+        for (const f of Object.keys(el)) {
+          const tpl = def.find((d) => d && f in d);
+          const bad = tpl ? badField(el[f], tpl[f], at + "." + f) : "";
+          if (bad) return bad;
+        }
+      }
+      return "";
+    }
+    if (kind(def) === "object") {
+      for (const f of Object.keys(saved)) {
+        const bad = badField(saved[f], def[f], path ? path + "." + f : f);
+        if (bad) return bad;
+      }
+    }
+    return "";
+  }
+
   // → { docs, errors }: only known keys with the right shape are taken
   function validateImport(data) {
     const errors = [];
@@ -819,6 +852,8 @@
       const kind = DCContent.DOCS[k].kind;
       const ok = kind === "list" || kind === "grooming" ? Array.isArray(v) && v.every(isObj) : isObj(v);
       if (!ok) return errors.push("«" + DCContent.DOC_LABELS[k] + "»: неправильна структура — пропущено.");
+      const bad = badField(v, DCContent.defaults(k), "");
+      if (bad) return errors.push("«" + DCContent.DOC_LABELS[k] + "»: хибний тип поля «" + bad + "» — розділ пропущено.");
       docs[k] = v;
     });
     return { docs, errors };

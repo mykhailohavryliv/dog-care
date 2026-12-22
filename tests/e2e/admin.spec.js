@@ -136,3 +136,34 @@ test("nothing typed during a save hides the unsaved bar", async ({ page }) => {
   await page.locator(".sb-save").click();
   await expect(page.locator("#save-bar")).toBeHidden();
 });
+
+async function importFile(page, data) {
+  await signInAsAdmin(page);
+  await openAdmin(page, "history");
+  await openSection(page, "Резервна копія (JSON)");
+  const dialogs = [];
+  page.on("dialog", (d) => {
+    dialogs.push(d.message());
+    d.dismiss();
+  });
+  await page.locator('.cms-backup input[type="file"]').setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
+  await expect.poll(() => dialogs.length).toBe(1);
+  return dialogs[0];
+}
+
+test("import rejects a section with a wrong nested field type and names it", async ({ page }) => {
+  const msg = await importFile(page, { app: "dog-care", docs: { home: { hero: { title: 5 } } } });
+  expect(msg).toContain("Головна");
+  expect(msg).toContain("hero.title");
+  expect(msg).not.toContain("Імпортувати як чернетки");
+});
+
+test("import accepts a section with correct types and without newer optional fields", async ({ page }) => {
+  const msg = await importFile(page, { app: "dog-care", docs: { home: { hero: { title: "Привіт" } } } });
+  expect(msg).toContain("Імпортувати як чернетки");
+  expect(msg).not.toContain("хибний тип");
+});

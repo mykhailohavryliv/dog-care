@@ -91,6 +91,20 @@ test("robots.txt, sitemap.xml and unknown paths", async () => {
   assert.equal((await get("/nope")).status, 404);
 });
 
+test("unknown paths that reach the worker get the 404 page with status 404", async () => {
+  const page = '<a href="/">На головну</a>';
+  const e = { ...env, ASSETS: { fetch: async (r) => (new URL(r.url).pathname === "/404.html" ? new Response(page) : new Response("x", { status: 404 })) } };
+  const res = await worker.fetch(new Request(SITE + "/api/nope"), e);
+  assert.equal(res.status, 404);
+  assert.match(res.headers.get("Content-Type"), /text\/html/);
+  assert.equal(await res.text(), page);
+});
+
+test("wrangler serves 404.html for missing files and publishes it", () => {
+  assert.match(read("wrangler.jsonc"), /"not_found_handling": "404-page"/);
+  assert.match(read(".assetsignore"), /^!\/404\.html$/m);
+});
+
 test("videos answer byte ranges (Safari needs 206)", async () => {
   const v = "/assets/videos/a.mp4";
   const full = await get(v);

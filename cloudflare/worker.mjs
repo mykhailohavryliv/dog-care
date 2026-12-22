@@ -114,13 +114,21 @@ async function serveVideo(request, env) {
   return new Response(file.slice(r.start, r.end + 1), { status: 206, headers: out });
 }
 
+// The site's 404 page with a 404 status, for paths that reach the Worker (e.g. /api/nope).
+async function notFound(request, env, url) {
+  const page = await env.ASSETS.fetch(new Request(new URL("/404.html", url), { method: "GET" }));
+  const headers = new Headers({ "Content-Type": "text/html; charset=utf-8" });
+  if (!page.ok) return respond("Not found", 404, { "Content-Type": "text/plain; charset=utf-8" });
+  return respond(request.method === "HEAD" ? null : page.body, 404, headers);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/assets/videos/")) return serveVideo(request, env);
 
     const route = Object.hasOwn(ROUTES, url.pathname) ? ROUTES[url.pathname] : null;
-    if (!route) return respond("Not found", 404, { "Content-Type": "text/plain; charset=utf-8" });
+    if (!route) return notFound(request, env, url);
     const limiter = route.limiter && env[route.limiter];
     if (limiter && request.method === "POST") {
       const { success } = await limiter.limit({ key: request.headers.get("cf-connecting-ip") || "?" });

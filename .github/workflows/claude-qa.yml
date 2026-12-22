@@ -1,0 +1,118 @@
+# QA agent: checks a pull request against the acceptance criteria of its issue, in a real browser.
+# It doesn't see the author's tests or description. It writes its own Playwright tests; the workflow
+# then runs them again itself, and the verdict in the comment comes from that run, not from the agent.
+# Off until CLAUDE_ENABLED is "true". To run it again, remove and add the label "qa".
+name: Claude QA
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, reopened, labeled]
+
+concurrency:
+  group: claude-qa-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    # The agent runs code from the pull request, so only for branches of this repository made by
+    # the owner or by the @claude agent.
+    if: >-
+      vars.CLAUDE_ENABLED == 'true' &&
+      !github.event.pull_request.draft &&
+      (github.event.action != 'labeled' || github.event.label.name == 'qa') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJSON('["mykhailohavryliv", "claude[bot]"]'), github.event.pull_request.user.login)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: # read only: the comment is posted by the job below
+      contents: read
+      pull-requests: read
+      issues: read
+    outputs:
+      report: ${{ steps.report.outputs.report }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Take the criteria from the issue, hide the author's tests
+        id: task
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' <<< "$BODY" | grep -oE '[0-9]+' | head -1 || true)
+          if [ -z "$issue" ]; then echo "::notice::No 'Closes #N' in the description, nothing to check against"; exit 0; fi
+          author=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .user.login)
+          if [ "$author" != "$GITHUB_REPOSITORY_OWNER" ]; then echo "::notice::Issue #$issue is not by the owner"; exit 0; fi
+          rm -f tests/*.test.js tests/e2e/*.spec.js
+          mkdir -p tests/e2e/qa
+          gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq '"# " + .title + "\n\n" + .body' > tests/e2e/qa/task.md
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+
+      - uses: anthropics/claude-code-action@v1
+        id: claude
+        if: steps.task.outputs.issue != ''
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: "claude"
+          # Bots count as untrusted authors, and then the action denies npx. The `if` above lets in
+          # only our own agent, and this job's token can't write.
+          restrict_untrusted_prs: "false"
+          prompt: "Read .github/qa/prompt.md and do what it says."
+          claude_args: >-
+            --max-turns 60
+            --allowedTools "Edit(tests/e2e/qa/**),Bash(npx playwright test:*)"
+            --json-schema '{"type":"object","additionalProperties":false,"required":["criteria","not_checked"],"properties":{"criteria":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","text"],"properties":{"id":{"type":"string","pattern":"^K[0-9]+$"},"text":{"type":"string"}}}},"not_checked":{"type":"array","items":{"type":"string"}}}}'
+
+      - name: Run the QA tests independently of the agent
+        if: steps.task.outputs.issue != ''
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-results.json
+        run: npx playwright test tests/e2e/qa --reporter=json || true
+
+      - name: Report
+        id: report
+        if: steps.task.outputs.issue != ''
+        env:
+          CLAIMS: ${{ steps.claude.outputs.structured_output }}
+          ISSUE: ${{ steps.task.outputs.issue }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "report<<QA_REPORT_END_$GITHUB_RUN_ID"
+            node .github/qa/report.js qa-results.json
+            echo "QA_REPORT_END_$GITHUB_RUN_ID"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.task.outputs.issue != ''
+        with:
+          name: qa-evidence
+          path: |
+            tests/e2e/qa
+            test-results
+          retention-days: 14
+
+  comment:
+    needs: qa
+    if: needs.qa.outputs.report != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ needs.qa.outputs.report }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$REPORT" --silent
+          # red check when something fails or a criterion has no test
+          grep -q '^## QA: ✅' <<< "$REPORT"

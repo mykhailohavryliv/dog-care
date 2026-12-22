@@ -13,6 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # the merge commit and its parents, for the check below
+      - name: A code change made by Claude comes with a test
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'claude/')
+        run: |
+          changed=$(git -c core.quotePath=false diff --name-only --diff-filter=d HEAD^1 HEAD)
+          code=$(grep -E '^([^/]+\.html|(assets/js|src|api)/.*|firestore\.rules)$' <<< "$changed" || true)
+          tests=$(grep -E '^tests/.*\.(test|spec)\.js$' <<< "$changed" || true)
+          if [ -n "$code" ] && [ -z "$tests" ]; then
+            echo "::error::Code changed without a new or updated test in tests/"
+            echo "$code"
+            exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 24

@@ -1,4 +1,4 @@
-# @claude in an issue or a pull request → Claude works on a branch; a person opens and merges the PR.
+# @claude in an issue or a pull request → Claude works on a branch, adds a test and opens the PR; a person merges it.
 # Off until the repository variable CLAUDE_ENABLED is "true" (also the emergency switch).
 # The repository is public: only people with access to it can start a run.
 name: Claude
@@ -41,10 +41,30 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - uses: anthropics/claude-code-action@v1
+        id: claude
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # comments by anyone else in this public repository are not shown to Claude
           include_comments_by_actor: "mykhailohavryliv,*[bot]"
           claude_args: >-
-            --max-turns 40
-            --allowedTools "Bash(npm test),Bash(npm run test:e2e),Bash(npm run build:home)"
+            --max-turns 80
+            --allowedTools "Bash(npm test),Bash(npm run test:e2e),Bash(npm run test:e2e:*),Bash(npm run build:home),Bash(gh pr create:*)"
+            --append-system-prompt "When you were started from an issue and changed files, the task is finished only
+            when the change has a test, npm test and npm run test:e2e pass, the branch is pushed and you have opened the
+            pull request yourself with gh pr create, as described in CLAUDE.md under Working on a task. This replaces the
+            instruction to give a Create a PR link: put the link to the opened pull request in your comment instead."
+      # Claude has to open the PR itself: GitHub doesn't start the tests for a PR opened with this job's
+      # own token, and the app token Claude uses is revoked when the step above ends.
+      - name: The pushed branch has a pull request
+        if: steps.claude.outputs.branch_name != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.claude.outputs.branch_name }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          # nothing was pushed (a question was answered) → 404 or a branch without commits
+          ahead=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$BRANCH" --jq .ahead_by 2>&1) ||
+            { grep -q "HTTP 404" <<< "$ahead" && ahead=0; } || { echo "::error::$ahead"; exit 1; }
+          [ "$ahead" != 0 ] || { echo "No commits on $BRANCH, no pull request needed"; exit 0; }
+          count=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=all&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq length)
+          [ "$count" != 0 ] || { echo "::error::Claude pushed $BRANCH but did not open a pull request"; exit 1; }

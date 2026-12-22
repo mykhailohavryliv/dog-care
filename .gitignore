@@ -21,3 +21,7 @@ playwright-report
 
 # Pull request text written by the agent
 pr-body.md
+
+# QA preview agent
+qa-preview-evidence
+.playwright-mcp

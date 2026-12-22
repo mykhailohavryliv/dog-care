@@ -45,7 +45,7 @@ function report({ claims, results, issue, runUrl }) {
       ? "✅ критерії виконано"
       : "⚠️ перевірено не все";
 
-  const out = [`## QA: ${verdict}`, "", `Задача #${issue}. Результати взято з окремого запуску тестів, а не зі слів агента.`, ""];
+  const out = [`## QA auto: ${verdict}`, "", `Задача #${issue}. Результати взято з окремого запуску тестів, а не зі слів агента.`, ""];
   if (criteria.length) {
     out.push("| Критерій | Результат | Доказ |", "| --- | --- | --- |");
     for (const c of criteria)
@@ -76,4 +76,4 @@ if (require.main === module)
     }),
   );
 
-module.exports = { report };
+module.exports = { report, cell };

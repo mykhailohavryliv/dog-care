@@ -1,0 +1,190 @@
+# Preview agent: a manual tester. Opens the Vercel preview of a pull request in a real browser and checks
+# what qa-auto.yml can't: the real server, published content, the look on a computer and an iPhone screen.
+# Runs when the issue has the section "Перевірити на preview" filled in, or when the label "qa-preview" is
+# added (remove and add it to run again). Off until CLAUDE_ENABLED is "true".
+# Secret VERCEL_AUTOMATION_BYPASS_SECRET: needed if previews ask to log in to Vercel.
+name: QA preview
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, reopened, labeled]
+
+concurrency:
+  group: qa-preview-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  qa-preview:
+    if: >-
+      vars.CLAUDE_ENABLED == 'true' &&
+      !github.event.pull_request.draft &&
+      (github.event.action != 'labeled' || github.event.label.name == 'qa-preview') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJSON('["mykhailohavryliv", "claude[bot]"]'), github.event.pull_request.user.login)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: # read only: the comment is posted by the job below
+      contents: read
+      pull-requests: read
+      issues: read
+      deployments: read
+    outputs:
+      report: ${{ steps.report.outputs.report }}
+    env:
+      MCP_VERSION: 0.0.88
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Collect the cases
+        id: task
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.pull_request.body }}
+          PR: ${{ github.event.pull_request.number }}
+          LABELED: ${{ github.event.action == 'labeled' }}
+        run: |
+          issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' <<< "$BODY" | grep -oE '[0-9]+' | head -1 || true)
+          if [ -z "$issue" ]; then echo "::notice::No 'Closes #N' in the description, nothing to check against"; exit 0; fi
+          author=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .user.login)
+          if [ "$author" != "$GITHUB_REPOSITORY_OWNER" ]; then echo "::notice::Issue #$issue is not by the owner"; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq '"# " + .title + "\n\n" + .body' | tr -d '\r' > "$RUNNER_TEMP/task.md"
+          section=$(awk '/^### /{on=($0=="### Перевірити на preview"); next} on' "$RUNNER_TEMP/task.md" | grep -vE '^[[:space:]]*(_No response_)?[[:space:]]*$' || true)
+          if [ "$LABELED" != true ] && [ -z "$section" ]; then
+            echo "::notice::Issue #$issue has no cases for the preview; add the label 'qa-preview' to check anyway"; exit 0
+          fi
+          {
+            cat .github/qa-preview/prompt.md
+            printf '\n# The task (issue #%s)\n\n' "$issue"
+            cat "$RUNNER_TEMP/task.md"
+            printf '\n# Notes of the QA agent that ran before you (may be missing)\n\n'
+            gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | test("^## QA( auto)?:"))) | .body | @json' |
+              tail -1 | jq -r . | awk '/^\*\*Перевірити людині\*\*/{on=1} on'
+          } > "$RUNNER_TEMP/prompt.md"
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the Vercel preview of this commit
+        id: site
+        if: steps.task.outputs.issue != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          url=
+          for _ in $(seq 40); do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$SHA&environment=Preview" --jq '[.[] | select(.creator.login == "vercel[bot]")][0].id // empty')
+            if [ -n "$id" ]; then
+              url=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '[.[] | select(.state == "success")][0].environment_url // empty')
+              [ -z "$url" ] || break
+            fi
+            sleep 15
+          done
+          [[ "$url" =~ ^https://dog-care-[a-z0-9-]+\.vercel\.app/?$ ]] || { echo "::error::No Vercel preview for $SHA in 10 minutes"; exit 1; }
+          url=${url%/}
+          header=()
+          [ -z "$VERCEL_BYPASS" ] || header=(-H "x-vercel-protection-bypass: $VERCEL_BYPASS")
+          code=$(curl -s -o "$RUNNER_TEMP/home.html" -w '%{http_code}' "${header[@]}" "$url/")
+          if [ "$code" != 200 ] || ! grep -q 'Dog Care' "$RUNNER_TEMP/home.html"; then
+            echo "::error::The preview answers $code instead of the site. If it asks to log in to Vercel, create a key in Vercel (Settings → Deployment Protection → Protection Bypass for Automation) and save it as the repository secret VERCEL_AUTOMATION_BYPASS_SECRET"
+            exit 1
+          fi
+          echo "origin=$url" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v6
+        if: steps.site.outputs.origin != ''
+        with:
+          node-version: 24
+
+      - name: Prepare the browsers
+        id: browsers
+        if: steps.site.outputs.origin != ''
+        env:
+          PREVIEW_ORIGIN: ${{ steps.site.outputs.origin }}
+          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          mkdir -p qa-preview-evidence "$RUNNER_TEMP/mcp"
+          # copies outside the workspace: the agent's browser can save files in the workspace
+          cp -r .github/qa-auto .github/qa-preview "$RUNNER_TEMP/"
+          npm install --prefix "$RUNNER_TEMP/mcp" --no-audit --no-fund "@playwright/mcp@$MCP_VERSION"
+          "$RUNNER_TEMP/mcp/node_modules/.bin/playwright" install --with-deps chromium webkit
+          jq -n --arg bin "$RUNNER_TEMP/mcp/node_modules/.bin/playwright-mcp" --arg guard "$RUNNER_TEMP/qa-preview/guard.js" '
+            def server($args): {
+              command: $bin,
+              args: (["--headless", "--isolated", "--block-service-workers", "--init-page", $guard] + $args),
+              env: { PREVIEW_ORIGIN: env.PREVIEW_ORIGIN, VERCEL_BYPASS: env.VERCEL_BYPASS }
+            };
+            { mcpServers: {
+              desktop: server(["--browser", "chromium", "--viewport-size", "1280x800"]),
+              iphone: server(["--browser", "webkit", "--device", "iPhone 15"])
+            } }' > "$RUNNER_TEMP/mcp.json"
+          printf '\nThe preview is %s\n' "$PREVIEW_ORIGIN" >> "$RUNNER_TEMP/prompt.md"
+          {
+            echo "prompt<<PROMPT_END_$GITHUB_RUN_ID"
+            cat "$RUNNER_TEMP/prompt.md"
+            echo "PROMPT_END_$GITHUB_RUN_ID"
+            tools=
+            for s in desktop iphone; do
+              for t in navigate navigate_back snapshot take_screenshot click type fill_form press_key hover select_option \
+                find wait_for resize tabs console_messages network_requests evaluate emulate_media handle_dialog close; do
+                tools+="mcp__${s}__browser_$t,"
+              done
+            done
+            echo "tools=${tools%,}"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: anthropics/claude-code-action@v1
+        id: claude
+        if: steps.site.outputs.origin != ''
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: "claude"
+          prompt: ${{ steps.browsers.outputs.prompt }}
+          # Only the browsers, and Read to look at the screenshots. No shell, no editing, no other network.
+          claude_args: >-
+            --max-turns 100
+            --mcp-config ${{ runner.temp }}/mcp.json
+            --allowedTools "${{ steps.browsers.outputs.tools }},Read(qa-preview-evidence/**),Read(.playwright-mcp/**)"
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Read(/${{ runner.temp }}/**)"
+            --json-schema '{"type":"object","additionalProperties":false,"required":["cases","not_checked"],"properties":{"cases":{"type":"array","maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","title","result","saw","steps","screenshots"],"properties":{"id":{"type":"string","pattern":"^P[0-9]+$"},"title":{"type":"string"},"result":{"enum":["ok","problem","unclear"]},"saw":{"type":"string"},"steps":{"type":"array","items":{"type":"string"}},"screenshots":{"type":"array","items":{"type":"string"}}}}},"not_checked":{"type":"array","items":{"type":"string"}}}}'
+
+      - name: Report
+        id: report
+        if: always() && steps.browsers.outcome == 'success'
+        env:
+          CLAIMS: ${{ steps.claude.outputs.structured_output }}
+          PREVIEW_ORIGIN: ${{ steps.site.outputs.origin }}
+          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "report<<PREVIEW_REPORT_END_$GITHUB_RUN_ID"
+            node "$RUNNER_TEMP/qa-preview/report.js" qa-preview-evidence
+            echo "PREVIEW_REPORT_END_$GITHUB_RUN_ID"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.browsers.outcome == 'success'
+        with:
+          name: qa-preview-evidence
+          path: qa-preview-evidence/*.png
+          retention-days: 14
+
+  qa-preview-result:
+    needs: qa-preview
+    if: always() && needs.qa-preview.outputs.report != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ needs.qa-preview.outputs.report }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$REPORT" --silent
+          # red check when a problem was found; an incomplete check only says so in the comment
+          ! grep -q '^## QA preview: ❌' <<< "$REPORT"

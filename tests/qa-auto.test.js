@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { report } = require("../.github/qa/report.js");
+const { report } = require("../.github/qa-auto/report.js");
 
 const run = (title, status = "passed") => ({
   title,

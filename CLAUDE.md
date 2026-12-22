@@ -73,12 +73,19 @@ exercising the flow.
   with `Closes #<issue>` and names the test that covers the change (or has the `Без тесту:` line).
   If the tests don't pass, open it with `--draft` and say what fails.
 
-### QA agent
+### QA auto agent
 
-`.github/workflows/claude-qa.yml` checks a pull request that says `Closes #N` against the acceptance
-criteria of that issue. The agent (`.github/qa/prompt.md`) doesn't see the author's tests: it writes its own
-in `tests/e2e/qa` (not committed), the workflow runs them again, and `.github/qa/report.js` turns that run
-into a comment. It doesn't repeat after new commits: remove and add the label `qa`.
+`.github/workflows/qa-auto.yml` checks a pull request that says `Closes #N` against the acceptance
+criteria of that issue. The agent (`.github/qa-auto/prompt.md`) doesn't see the author's tests: it writes its own
+in `tests/e2e/qa-auto` (not committed), the workflow runs them again, and `.github/qa-auto/report.js` turns that run
+into a comment. It doesn't repeat after new commits: remove and add the label `qa-auto`.
+
+### QA preview agent
+
+`.github/workflows/qa-preview.yml` is a manual tester: it opens the Vercel preview in Chromium and in
+WebKit with an iPhone screen. It runs when the issue has the section «Перевірити на preview» filled in, or
+when the label `qa-preview` is added. Files are in `.github/qa-preview`. Until previews have their own Firebase
+project, `guard.js` blocks signing in, sending leads and every write in its browsers: don't loosen it.
 
 **The home page's React app lives in `src/home.jsx`.** After editing it run `npm install` (once) and
 `npm run build:home`, and commit both files — `index.html` loads the compiled `assets/js/home.js`,

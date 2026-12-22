@@ -5054,6 +5054,12 @@
         burger.classList.remove("open");
         mobileMenu.classList.remove("open");
       });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || !mobileMenu.classList.contains("open")) return;
+        burger.classList.remove("open");
+        mobileMenu.classList.remove("open");
+        burger.focus();
+      });
       mobileMenu.addEventListener("click", (e) => {
         if (e.target === mobileMenu) {
           burger.classList.remove("open");

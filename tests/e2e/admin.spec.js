@@ -64,3 +64,25 @@ test("a long admin email stays inside its card", async ({ page }) => {
   expect(overflow.text).toBeLessThanOrEqual(0);
   expect(overflow.card).toBeLessThanOrEqual(1);
 });
+
+test("an empty services list is not published", async ({ page }) => {
+  const published = JSON.stringify([{ id: "a", tab: "A", title: "A", features: [] }]);
+  await signInAsAdmin(page, {
+    docs: {
+      "site_content/services": { json: published, schema: 4, updatedAt: new Date("2026-01-01T10:00:00Z"), publishedBy: "" },
+      "site_content_draft/services": { json: "[]", schema: 4, baseUpdatedAt: new Date("2026-01-01T10:00:00Z"), updatedAt: new Date("2026-01-02T10:00:00Z"), savedBy: "" },
+    },
+  });
+  await page.goto("/admin.html");
+  const dialogs = [];
+  page.on("dialog", (d) => {
+    dialogs.push(d.message());
+    d.accept();
+  });
+  await page.locator("#btn-publish").click();
+  await page.locator(".pub-go").click();
+
+  await expect.poll(() => dialogs.length).toBe(1);
+  expect(dialogs[0]).toContain("порожній");
+  expect(await page.evaluate(() => window.__store.get("site_content/services").json)).toBe(published);
+});

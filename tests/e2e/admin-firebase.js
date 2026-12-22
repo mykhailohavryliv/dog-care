@@ -1,4 +1,4 @@
-// A signed-in admin for admin.html: Firebase Auth and an in-memory, read-only Firestore, installed
+// A signed-in admin for admin.html: Firebase Auth and an in-memory, Firestore (writes only through transactions), installed
 // in the page instead of the stub from fixtures.js. Extend it when a test needs more of the API.
 //   docs: { "collection/id": data }; a Date in the data is returned as a Firestore Timestamp.
 async function signInAsAdmin(page, { email = "admin@example.com", docs = {} } = {}) {
@@ -32,9 +32,20 @@ async function signInAsAdmin(page, { email = "admin@example.com", docs = {} } = 
       const db = {
         collection: (name) => ({
           ...query(name),
-          doc: (id) => ({ get: async () => snapshot(name + "/" + id) }),
+          doc: (id = "auto-" + Math.random().toString(36).slice(2)) => ({
+            path: name + "/" + id,
+            get: async () => snapshot(name + "/" + id),
+          }),
         }),
+        // Writes only happen inside a transaction, applied to the in-memory store.
+        runTransaction: async (fn) =>
+          fn({
+            get: async (ref) => ref.get(),
+            set: (ref, data) => store.set(ref.path, data),
+            delete: (ref) => store.delete(ref.path),
+          }),
       };
+      window.__store = store;
       const user = { uid, email, emailVerified: true };
       const auth = {
         currentUser: user,
@@ -43,7 +54,7 @@ async function signInAsAdmin(page, { email = "admin@example.com", docs = {} } = 
           return () => {};
         },
       };
-      window.firebase = { initializeApp() {}, auth: () => auth, firestore: () => db };
+      window.firebase = { initializeApp() {}, auth: () => auth, firestore: Object.assign(() => db, { FieldValue: { serverTimestamp: () => timestamp(Date.now()) } }) };
     },
     { uid, email, entries },
   );

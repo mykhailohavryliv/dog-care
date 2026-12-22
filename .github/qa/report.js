@@ -76,4 +76,4 @@ if (require.main === module)
     }),
   );
 
-module.exports = { report };
+module.exports = { report, cell };

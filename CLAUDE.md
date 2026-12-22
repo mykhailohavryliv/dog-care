@@ -80,6 +80,13 @@ criteria of that issue. The agent (`.github/qa/prompt.md`) doesn't see the autho
 in `tests/e2e/qa` (not committed), the workflow runs them again, and `.github/qa/report.js` turns that run
 into a comment. It doesn't repeat after new commits: remove and add the label `qa`.
 
+### Preview agent
+
+`.github/workflows/claude-preview-qa.yml` is a manual tester: it opens the Vercel preview in Chromium and in
+WebKit with an iPhone screen. It runs when the issue has the section «Перевірити на preview» filled in, or
+when the label `preview` is added. Files are in `.github/qa/preview`. Until previews have their own Firebase
+project, `guard.js` blocks signing in, sending leads and every write in its browsers: don't loosen it.
+
 **The home page's React app lives in `src/home.jsx`.** After editing it run `npm install` (once) and
 `npm run build:home`, and commit both files — `index.html` loads the compiled `assets/js/home.js`,
 Vercel doesn't build anything. CI fails if `home.js` is stale. It compiles as a classic script (no

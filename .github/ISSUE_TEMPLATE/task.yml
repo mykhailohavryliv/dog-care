@@ -19,6 +19,14 @@ body:
     validations:
       required: true
   - type: textarea
+    id: preview
+    attributes:
+      label: Перевірити на preview
+      description: Необов'язково. Те, що видно лише на справжньому сайті. Якщо заповнити, агент пройде ці кейси в браузері.
+      placeholder: |
+        - Відео на головній грає на телефоні
+        - Неіснуюча адреса показує сторінку 404 з кодом 404
+  - type: textarea
     id: out-of-scope
     attributes:
       label: Чого не чіпати

@@ -1,24 +1,24 @@
 # Preview agent: a manual tester. Opens the Vercel preview of a pull request in a real browser and checks
-# what claude-qa.yml can't: the real server, published content, the look on a computer and an iPhone screen.
-# Runs when the issue has the section "Перевірити на preview" filled in, or when the label "preview" is
+# what qa-auto.yml can't: the real server, published content, the look on a computer and an iPhone screen.
+# Runs when the issue has the section "Перевірити на preview" filled in, or when the label "qa-preview" is
 # added (remove and add it to run again). Off until CLAUDE_ENABLED is "true".
 # Secret VERCEL_AUTOMATION_BYPASS_SECRET: needed if previews ask to log in to Vercel.
-name: Claude preview QA
+name: QA preview
 
 on:
   pull_request:
     types: [opened, ready_for_review, reopened, labeled]
 
 concurrency:
-  group: claude-preview-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  group: qa-preview-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
-  preview:
+  qa-preview:
     if: >-
       vars.CLAUDE_ENABLED == 'true' &&
       !github.event.pull_request.draft &&
-      (github.event.action != 'labeled' || github.event.label.name == 'preview') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'qa-preview') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(fromJSON('["mykhailohavryliv", "claude[bot]"]'), github.event.pull_request.user.login)
     runs-on: ubuntu-latest
@@ -52,15 +52,15 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq '"# " + .title + "\n\n" + .body' | tr -d '\r' > "$RUNNER_TEMP/task.md"
           section=$(awk '/^### /{on=($0=="### Перевірити на preview"); next} on' "$RUNNER_TEMP/task.md" | grep -vE '^[[:space:]]*(_No response_)?[[:space:]]*$' || true)
           if [ "$LABELED" != true ] && [ -z "$section" ]; then
-            echo "::notice::Issue #$issue has no cases for the preview; add the label 'preview' to check anyway"; exit 0
+            echo "::notice::Issue #$issue has no cases for the preview; add the label 'qa-preview' to check anyway"; exit 0
           fi
           {
-            cat .github/qa/preview/prompt.md
+            cat .github/qa-preview/prompt.md
             printf '\n# The task (issue #%s)\n\n' "$issue"
             cat "$RUNNER_TEMP/task.md"
             printf '\n# Notes of the QA agent that ran before you (may be missing)\n\n'
             gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("## QA:"))) | .body | @json' |
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | test("^## QA( auto)?:"))) | .body | @json' |
               tail -1 | jq -r . | awk '/^\*\*Перевірити людині\*\*/{on=1} on'
           } > "$RUNNER_TEMP/prompt.md"
           echo "issue=$issue" >> "$GITHUB_OUTPUT"
@@ -105,12 +105,12 @@ jobs:
           PREVIEW_ORIGIN: ${{ steps.site.outputs.origin }}
           VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
-          mkdir -p preview-evidence "$RUNNER_TEMP/mcp"
+          mkdir -p qa-preview-evidence "$RUNNER_TEMP/mcp"
           # copies outside the workspace: the agent's browser can save files in the workspace
-          cp -r .github/qa "$RUNNER_TEMP/qa"
+          cp -r .github/qa-auto .github/qa-preview "$RUNNER_TEMP/"
           npm install --prefix "$RUNNER_TEMP/mcp" --no-audit --no-fund "@playwright/mcp@$MCP_VERSION"
           "$RUNNER_TEMP/mcp/node_modules/.bin/playwright" install --with-deps chromium webkit
-          jq -n --arg bin "$RUNNER_TEMP/mcp/node_modules/.bin/playwright-mcp" --arg guard "$RUNNER_TEMP/qa/preview/guard.js" '
+          jq -n --arg bin "$RUNNER_TEMP/mcp/node_modules/.bin/playwright-mcp" --arg guard "$RUNNER_TEMP/qa-preview/guard.js" '
             def server($args): {
               command: $bin,
               args: (["--headless", "--isolated", "--block-service-workers", "--init-page", $guard] + $args),
@@ -147,7 +147,7 @@ jobs:
           claude_args: >-
             --max-turns 100
             --mcp-config ${{ runner.temp }}/mcp.json
-            --allowedTools "${{ steps.browsers.outputs.tools }},Read(preview-evidence/**),Read(.playwright-mcp/**)"
+            --allowedTools "${{ steps.browsers.outputs.tools }},Read(qa-preview-evidence/**),Read(.playwright-mcp/**)"
             --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Read(/${{ runner.temp }}/**)"
             --json-schema '{"type":"object","additionalProperties":false,"required":["cases","not_checked"],"properties":{"cases":{"type":"array","maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","title","result","saw","steps","screenshots"],"properties":{"id":{"type":"string","pattern":"^P[0-9]+$"},"title":{"type":"string"},"result":{"enum":["ok","problem","unclear"]},"saw":{"type":"string"},"steps":{"type":"array","items":{"type":"string"}},"screenshots":{"type":"array","items":{"type":"string"}}}}},"not_checked":{"type":"array","items":{"type":"string"}}}}'
 
@@ -162,29 +162,29 @@ jobs:
         run: |
           {
             echo "report<<PREVIEW_REPORT_END_$GITHUB_RUN_ID"
-            node "$RUNNER_TEMP/qa/preview/report.js" preview-evidence
+            node "$RUNNER_TEMP/qa-preview/report.js" qa-preview-evidence
             echo "PREVIEW_REPORT_END_$GITHUB_RUN_ID"
           } >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         if: always() && steps.browsers.outcome == 'success'
         with:
-          name: preview-evidence
-          path: preview-evidence/*.png
+          name: qa-preview-evidence
+          path: qa-preview-evidence/*.png
           retention-days: 14
 
-  comment:
-    needs: preview
-    if: always() && needs.preview.outputs.report != ''
+  qa-preview-result:
+    needs: qa-preview
+    if: always() && needs.qa-preview.outputs.report != ''
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-          REPORT: ${{ needs.preview.outputs.report }}
+          REPORT: ${{ needs.qa-preview.outputs.report }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$REPORT" --silent
           # red check when a problem was found; an incomplete check only says so in the comment
-          ! grep -q '^## Preview QA: ❌' <<< "$REPORT"
+          ! grep -q '^## QA preview: ❌' <<< "$REPORT"

@@ -1,25 +1,25 @@
 # QA agent: checks a pull request against the acceptance criteria of its issue, in a real browser.
 # It doesn't see the author's tests or description. It writes its own Playwright tests; the workflow
 # then runs them again itself, and the verdict in the comment comes from that run, not from the agent.
-# Off until CLAUDE_ENABLED is "true". To run it again, remove and add the label "qa".
-name: Claude QA
+# Off until CLAUDE_ENABLED is "true". To run it again, remove and add the label "qa-auto".
+name: QA auto
 
 on:
   pull_request:
     types: [opened, ready_for_review, reopened, labeled]
 
 concurrency:
-  group: claude-qa-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  group: qa-auto-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
-  qa:
+  qa-auto:
     # The agent runs code from the pull request, so only for branches of this repository made by
     # the owner or by the @claude agent.
     if: >-
       vars.CLAUDE_ENABLED == 'true' &&
       !github.event.pull_request.draft &&
-      (github.event.action != 'labeled' || github.event.label.name == 'qa') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'qa-auto') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(fromJSON('["mykhailohavryliv", "claude[bot]"]'), github.event.pull_request.user.login)
     runs-on: ubuntu-latest
@@ -52,8 +52,8 @@ jobs:
           author=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .user.login)
           if [ "$author" != "$GITHUB_REPOSITORY_OWNER" ]; then echo "::notice::Issue #$issue is not by the owner"; exit 0; fi
           rm -f tests/*.test.js tests/e2e/*.spec.js
-          mkdir -p tests/e2e/qa
-          gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq '"# " + .title + "\n\n" + .body' > tests/e2e/qa/task.md
+          mkdir -p tests/e2e/qa-auto
+          gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq '"# " + .title + "\n\n" + .body' > tests/e2e/qa-auto/task.md
           echo "issue=$issue" >> "$GITHUB_OUTPUT"
 
       - uses: anthropics/claude-code-action@v1
@@ -66,17 +66,17 @@ jobs:
           # Bots count as untrusted authors, and then the action denies npx. The `if` above lets in
           # only our own agent, and this job's token can't write.
           restrict_untrusted_prs: "false"
-          prompt: "Read .github/qa/prompt.md and do what it says."
+          prompt: "Read .github/qa-auto/prompt.md and do what it says."
           claude_args: >-
             --max-turns 60
-            --allowedTools "Edit(tests/e2e/qa/**),Bash(npx playwright test:*)"
+            --allowedTools "Edit(tests/e2e/qa-auto/**),Bash(npx playwright test:*)"
             --json-schema '{"type":"object","additionalProperties":false,"required":["criteria","not_checked"],"properties":{"criteria":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","text"],"properties":{"id":{"type":"string","pattern":"^K[0-9]+$"},"text":{"type":"string"}}}},"not_checked":{"type":"array","items":{"type":"string"}}}}'
 
       - name: Run the QA tests independently of the agent
         if: steps.task.outputs.issue != ''
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: qa-results.json
-        run: npx playwright test tests/e2e/qa --reporter=json || true
+        run: npx playwright test tests/e2e/qa-auto --reporter=json || true
 
       - name: Report
         id: report
@@ -88,31 +88,31 @@ jobs:
         run: |
           {
             echo "report<<QA_REPORT_END_$GITHUB_RUN_ID"
-            node .github/qa/report.js qa-results.json
+            node .github/qa-auto/report.js qa-results.json
             echo "QA_REPORT_END_$GITHUB_RUN_ID"
           } >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         if: always() && steps.task.outputs.issue != ''
         with:
-          name: qa-evidence
+          name: qa-auto-evidence
           path: |
-            tests/e2e/qa
+            tests/e2e/qa-auto
             test-results
           retention-days: 14
 
-  comment:
-    needs: qa
-    if: needs.qa.outputs.report != ''
+  qa-auto-result:
+    needs: qa-auto
+    if: needs.qa-auto.outputs.report != ''
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-          REPORT: ${{ needs.qa.outputs.report }}
+          REPORT: ${{ needs.qa-auto.outputs.report }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$REPORT" --silent
           # red check when something fails or a criterion has no test
-          grep -q '^## QA: ✅' <<< "$REPORT"
+          grep -q '^## QA auto: ✅' <<< "$REPORT"

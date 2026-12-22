@@ -1,9 +1,9 @@
 // Pull request comment of the preview agent: node report.js <folder with screenshots>
-// There is no second run here as in ../report.js: the result is what the agent saw. So an "ok" counts
+// There is no second run here as in ../qa-auto/report.js: the result is what the agent saw. So an "ok" counts
 // only with a screenshot that is really there.
 const fs = require("node:fs");
 const path = require("node:path");
-const { cell } = require("../report.js");
+const { cell } = require("../qa-auto/report.js");
 
 function report({ claims, files, preview, runUrl }) {
   const cases = ((claims && claims.cases) || []).map((c) => {
@@ -17,7 +17,7 @@ function report({ claims, files, preview, runUrl }) {
       ? "✅ проблем не видно"
       : "⚠️ перевірено не все";
 
-  const out = [`## Preview QA: ${verdict}`, "", `Агент пройшов кейси в браузері на ${cell(preview)}. Результат – його спостереження, доказ – знімки екрана.`, ""];
+  const out = [`## QA preview: ${verdict}`, "", `Агент пройшов кейси в браузері на ${cell(preview)}. Результат – його спостереження, доказ – знімки екрана.`, ""];
   if (cases.length) {
     out.push("| Кейс | Результат | Що видно | Знімки |", "| --- | --- | --- | --- |");
     for (const c of cases)
@@ -27,7 +27,7 @@ function report({ claims, files, preview, runUrl }) {
     out.push("", `**${cell(c.id)}: як повторити**`, "", ...(c.steps || []).map((s, i) => `${i + 1}. ${cell(s)}`));
   const rest = (claims && claims.not_checked) || [];
   if (rest.length) out.push("", "**Перевірити людині**", "", ...rest.map((r) => `- ${cell(r)}`));
-  out.push("", `[Знімки екрана](${runUrl}) – артефакт \`preview-evidence\``);
+  out.push("", `[Знімки екрана](${runUrl}) – артефакт \`qa-preview-evidence\``);
   return out.join("\n");
 }
 

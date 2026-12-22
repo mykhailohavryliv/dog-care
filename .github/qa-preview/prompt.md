@@ -14,8 +14,8 @@ only, not its code.
 3. For each case do what a visitor would do, then look at the result: a snapshot for the text and a
    screenshot for the look. Use both browsers when the case is about layout, touch or video. Response
    codes are in the list of network requests. Check the console for errors.
-4. Save a screenshot as proof of every case: `preview-evidence/<case>-<browser>.png`, for example
-   `preview-evidence/P1-iphone.png`, and open the file with Read to look at it. A case without a screenshot counts as not checked.
+4. Save a screenshot as proof of every case: `qa-preview-evidence/<case>-<browser>.png`, for example
+   `qa-preview-evidence/P1-iphone.png`, and open the file with Read to look at it. A case without a screenshot counts as not checked.
 5. Report what you saw, not what should be there. `ok` only if you saw it yourself; `problem` if it
    differs from the task, with exact steps to repeat it; `unclear` if you could not tell.
 

@@ -52,7 +52,10 @@ exercising the flow.
 - A bug fix starts with a test that fails without the fix. New behaviour comes with a test. "There are
   no tests for this part yet" is not a reason to skip it: add the first one. Page scripts and layout are
   tested in the browser (`tests/e2e`, Firebase is a stub; extend the stub if the page needs more of it).
-  CI rejects a pull request from a `claude/` branch that changes code and no test.
+- Only a change with no logic in it (wording, colours, spacing, an image or video file) may go without a
+  test. Then the pull request description has a line of its own, `Без тесту: <why a test isn't needed>`,
+  and the reviewer decides. Without a test or this line CI rejects a pull request from a `claude/` branch
+  that changes code.
 - Before finishing run `npm test` and `npm run test:e2e`, and `npm run build:home` after touching
   `src/home.jsx`. Never delete, skip or loosen a test to make it pass; say so if a test looks wrong.
 - Don't change `.github/`, `firestore.rules`, `vercel.json`, `api/` or dependencies unless the issue
@@ -63,8 +66,8 @@ exercising the flow.
 - An agent started from an issue opens the pull request itself. Write the body to `pr-body.md` in the
   repository root (ignored by git) and run
   `gh pr create --base main --head <branch> --title "<title>" --body-file pr-body.md`. The body starts
-  with `Closes #<issue>` and names the test that covers the change. If the tests don't pass, open it
-  with `--draft` and say what fails.
+  with `Closes #<issue>` and names the test that covers the change (or has the `Без тесту:` line).
+  If the tests don't pass, open it with `--draft` and say what fails.
 
 **The home page's React app lives in `src/home.jsx`.** After editing it run `npm install` (once) and
 `npm run build:home`, and commit both files — `index.html` loads the compiled `assets/js/home.js`,

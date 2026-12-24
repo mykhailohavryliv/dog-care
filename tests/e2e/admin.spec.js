@@ -186,3 +186,81 @@ test("import rejects a service with a non-numeric price", async ({ page }) => {
   expect(msg).toContain("price");
   expect(msg).not.toContain("Імпортувати як чернетки");
 });
+
+// ── validation of typed fields before a draft is saved ──
+const draftWritten = (page, key) => page.evaluate((k) => window.__store.has("site_content_draft/" + k), key);
+async function saveDraft(page) {
+  const dialogs = [];
+  page.on("dialog", (d) => {
+    dialogs.push(d.message());
+    d.accept();
+  });
+  await page.locator(".sb-save").click();
+  return dialogs;
+}
+
+test("a wrong email and link are flagged at the field and the draft is not saved", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "contacts");
+  await openSection(page, "Адреса і email");
+  const email = page.locator(".ff", { has: page.getByText("Email", { exact: true }) });
+  const map = page.locator(".ff", { has: page.getByText("Посилання на мапу", { exact: true }) });
+  await email.locator("input").fill("не-email");
+  await map.locator("input").fill("javascript:alert(1)");
+
+  const dialogs = await saveDraft(page);
+  await expect(email.locator(".ff-warn")).toBeVisible();
+  await expect(email.locator(".ff-warn")).toContainText("email");
+  await expect(map.locator(".ff-warn")).toBeVisible();
+  await expect.poll(() => dialogs.length).toBe(1);
+  expect(await draftWritten(page, "contacts")).toBe(false);
+});
+
+test("a wrong phone is flagged and the error goes away once it is fixed", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "contacts");
+  await openSection(page, "Школа (головна сторінка)");
+  const phone = page.locator(".ff", { has: page.getByText("Телефон", { exact: true }) });
+  await phone.locator("input").fill("abc");
+
+  const dialogs = await saveDraft(page);
+  await expect(phone.locator(".ff-warn")).toBeVisible();
+  expect(await draftWritten(page, "contacts")).toBe(false);
+
+  await phone.locator("input").fill("+380 66 130 88 84");
+  await expect(phone.locator(".ff-warn")).toBeHidden();
+  await page.locator(".sb-save").click();
+  await expect.poll(() => draftWritten(page, "contacts")).toBe(true);
+  expect(dialogs.length).toBe(1);
+});
+
+test("an empty optional field is saved", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "contacts");
+  await openSection(page, "Адреса і email");
+  await page.locator(".ff", { has: page.getByText("Email", { exact: true }) }).locator("input").fill("");
+  await page.locator(".ff", { has: page.getByText("Посилання на мапу", { exact: true }) }).locator("input").fill("");
+  await page.locator(".sb-save").click();
+  await expect.poll(() => draftWritten(page, "contacts")).toBe(true);
+});
+
+test("a negative number is flagged and not saved", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "services");
+  await page.locator(".ff-rep-head").first().click();
+  const input = page.locator('input[type="number"]').first();
+  const price = page.locator(".ff", { has: input }).last();
+  await input.fill("-50");
+  const dialogs = await saveDraft(page);
+  await expect(price.locator(".ff-warn")).toContainText("від'ємн");
+  await expect.poll(() => dialogs.length).toBe(1);
+  expect(await draftWritten(page, "services")).toBe(false);
+});
+
+test("price text: a range and an approximate price are fine, a negative or a word is not", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "contacts");
+  const check = (v) => page.evaluate((x) => DCForms.fieldError({ type: "price" }, x), v);
+  for (const ok of ["~900 ₴", "650–750 ₴", "від 900 ₴", "650-750 ₴", "17 550 ₴", "180 €/міс", ""]) expect(await check(ok)).toBe("");
+  for (const bad of ["-50", "-50 ₴", "від -50 ₴", "abc"]) expect(await check(bad)).not.toBe("");
+});

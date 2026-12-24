@@ -183,11 +183,50 @@
     return "saved";
   }
 
+  // Typed fields (price, phone, email, link, number) of the given docs that hold a value the site must not show.
+  // Looks at every section, opened or not; each error knows its tab, section and the repeater items around it.
+  function validateDocs(keys) {
+    const errors = [];
+    TABS.forEach((tab) =>
+      (tab.sections || []).forEach((sec, idx) => {
+        if (!sec.fields || sec.custom || !keys.includes(sec.doc)) return;
+        let obj = sec.root ? Store.work : Store.work[sec.doc];
+        (sec.path ? sec.path.split(".") : []).forEach((p) => (obj = obj && obj[p]));
+        if (!obj || typeof obj !== "object") return;
+        DCForms.validateFields(sec.fields, obj).forEach((e) => errors.push({ ...e, tab, sectionId: tab.id + ":" + (sec.id || idx) }));
+      }),
+    );
+    return errors;
+  }
+
+  // Shows the errors: opens their sections and items, switches to the first one's tab, scrolls to the first message.
+  function showErrors(errors) {
+    errors.forEach((e) => {
+      openSections.add(e.sectionId);
+      e.chain.forEach((item) => DCForms.openItems.add(item));
+    });
+    rememberOpen();
+    if (errors[0].tab.id !== currentTab) showTab(errors[0].tab.id);
+    else renderTab(currentTab, true);
+    setTimeout(() => {
+      const w = document.querySelector(".ff-warn:not(.hidden)");
+      if (w) w.scrollIntoView({ block: "center" });
+    }, 0);
+    const list = errors.slice(0, 5).map((e) => "• " + e.label + ": " + e.message);
+    if (errors.length > 5) list.push("… і ще " + (errors.length - 5));
+    alert("Чернетку не збережено. Виправте помилки (вони підписані біля полів):\n\n" + list.join("\n"));
+  }
+
   async function saveAll() {
     if (Store.readOnly) return alert("Редагування вимкнено: дані не завантажились. Оновіть сторінку.");
     if (Store.pendingUploads) return alert("Зачекайте, фото ще завантажується.");
     const keys = dirtyKeys();
     if (!keys.length) return true;
+    const errors = validateDocs(keys);
+    if (errors.length) {
+      showErrors(errors);
+      return false;
+    }
     setBusy(true);
     let reloaded = false;
     try {
@@ -907,7 +946,7 @@
 
   const PRICE_ROW = [
     { key: "service", label: "Послуга", half: true },
-    { key: "price", label: "Ціна", placeholder: "500 ₴", half: true },
+    { key: "price", type: "price", label: "Ціна", placeholder: "500 ₴", half: true },
     { key: "duration", label: "Тривалість / деталі", half: true },
     { key: "note", label: "Примітка під ціною", half: true },
   ];
@@ -1007,7 +1046,7 @@
           newItem: () => ({ service: "", price: "" }),
           fields: [
             { key: "service", label: "Послуга", half: true },
-            { key: "price", label: "Ціна", half: true },
+            { key: "price", type: "price", label: "Ціна", half: true },
           ],
         },
       ],
@@ -1028,7 +1067,7 @@
 
   const GRM_ROW = [
     { key: "name", label: "Порода / послуга", half: true },
-    { key: "price", label: "Ціна", half: true, placeholder: "800 ₴" },
+    { key: "price", type: "price", label: "Ціна", half: true, placeholder: "800 ₴" },
   ];
   const GROOMING_FIELDS = [
     { key: "label", label: "Назва категорії" },
@@ -1216,7 +1255,7 @@
             { key: "desc", type: "textarea", label: "Опис", rows: 3 },
             { key: "features", type: "list", label: "Пункти списку", addLabel: "Додати пункт" },
             { key: "priceFrom", label: "Перед ціною", half: true, placeholder: "від" },
-            { key: "price", label: "Ціна", half: true, placeholder: "~900" },
+            { key: "price", type: "price", label: "Ціна", half: true, placeholder: "~900" },
             { key: "unit", label: "Одиниця", half: true, placeholder: "₴ / година" },
             { key: "cta", label: "Кнопка", half: true },
             { key: "leadService", label: "Послуга у формі заявки", hint: "Яка послуга буде вибрана, коли натиснуть кнопку." },

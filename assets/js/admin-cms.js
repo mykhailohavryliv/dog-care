@@ -119,8 +119,10 @@
     refreshChrome();
   }
 
+  // Set once the admin has confirmed leaving (sign-out), so the browser doesn't ask a second time.
+  let leaveConfirmed = false;
   window.addEventListener("beforeunload", (e) => {
-    if (dirtyKeys().length) {
+    if (!leaveConfirmed && dirtyKeys().length) {
       e.preventDefault();
       e.returnValue = "";
     }
@@ -2000,5 +2002,5 @@
     },
   };
 
-  window.DCAdmin = { start, Store, saveAll, discardChanges, openPublish, publishSelected, toast, uploadToCloudinary, resizeToJpeg, refreshChrome };
+  window.DCAdmin = { start, Store, hasUnsaved: () => dirtyKeys().length > 0, confirmLeave: () => { leaveConfirmed = true; },saveAll, discardChanges, openPublish, publishSelected, toast, uploadToCloudinary, resizeToJpeg, refreshChrome };
 })();

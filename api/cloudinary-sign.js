@@ -10,8 +10,8 @@
 //   CLOUDINARY_CLOUD_NAME                       — optional, defaults to the site's cloud
 
 const crypto = require("crypto");
+const { configFor } = require("../assets/js/firebase-config.js");
 
-const FIREBASE_PROJECT = "dog-care-9aef2";
 const DEFAULT_CLOUD = "dfmxtawwk";
 const FOLDER = "dog-care";
 const ALLOWED_FORMATS = "jpg,png,webp";
@@ -35,19 +35,22 @@ function tokenUid(token) {
   }
 }
 
-async function isAdmin(token) {
+// The token is from the project the page uses, so it is checked in the same one (chosen by host).
+async function isAdmin(token, host) {
   const uid = tokenUid(token);
   if (!uid || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return false;
   const url =
-    `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}` +
+    `https://firestore.googleapis.com/v1/projects/${configFor(host).projectId}` +
     `/databases/(default)/documents/admins/${uid}`;
   const r = await fetch(url, { headers: { Authorization: "Bearer " + token } });
   return r.status === 200; // 401 bad/expired token, 403 not allowed, 404 not an admin
 }
 
+const requestHost = (req) => req.headers["x-forwarded-host"] || req.headers.host;
+
 function sameOrigin(req) {
   const origin = req.headers.origin;
-  const host = req.headers["x-forwarded-host"] || req.headers.host;
+  const host = requestHost(req);
   if (!origin || !host) return false;
   try {
     return new URL(origin).host === host;
@@ -75,7 +78,7 @@ async function handler(req, res) {
   const m = /^Bearer (\S+)$/.exec(req.headers.authorization || "");
   let ok = false;
   try {
-    ok = !!m && (await isAdmin(m[1]));
+    ok = !!m && (await isAdmin(m[1], requestHost(req)));
   } catch (e) {
     res.status(502).json({ error: "Auth check failed" });
     return;

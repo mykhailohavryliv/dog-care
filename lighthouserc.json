@@ -5,9 +5,10 @@
       "startServerReadyPattern": "Serving HTTP",
       "url": ["http://127.0.0.1:4173/index.html", "http://127.0.0.1:4173/grooming.html"],
       "numberOfRuns": 3,
-      "settings": { "preset": "mobile" }
+      "settings": { "formFactor": "mobile" }
     },
     "assert": {
+      "includePassedAssertions": true,
       "assertions": {
         "largest-contentful-paint": ["warn", { "maxNumericValue": 2500, "aggregationMethod": "median" }],
         "cumulative-layout-shift": ["warn", { "maxNumericValue": 0.1, "aggregationMethod": "median" }],

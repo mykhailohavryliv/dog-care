@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { ci } = require("../lighthouserc.json");
 
 test("Lighthouse checks the home and grooming pages in mobile mode", () => {
-  assert.equal(ci.collect.settings.preset, "mobile");
+  assert.equal(ci.collect.settings.formFactor, "mobile");
   assert.deepEqual(
     ci.collect.url.map((u) => new URL(u).pathname),
     ["/index.html", "/grooming.html"],
@@ -19,6 +19,10 @@ test("Lighthouse targets are LCP 2.5 s, CLS 0.1, TBT 200 ms, accessibility and S
   assert.equal(a["total-blocking-time"][1].maxNumericValue, 200);
   assert.equal(a["categories:accessibility"][1].minScore, 0.9);
   assert.equal(a["categories:seo"][1].minScore, 0.9);
+});
+
+test("the job log shows every measured value, not only the missed targets", () => {
+  assert.equal(ci.assert.includePassedAssertions, true);
 });
 
 test("thresholds only warn, they don't block merging", () => {

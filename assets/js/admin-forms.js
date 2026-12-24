@@ -4,7 +4,7 @@
    so nothing typed in the admin is interpreted as HTML here (the icon picker's innerHTML is the
    constant SVG set from site-content.js, never admin input).
 
-   Field types: text, url, email, phone, number, textarea, title, select, checkbox, info,
+   Field types: text, url, email, phone, number, price (free text with a non-negative number), textarea, title, select, checkbox, info,
                 list (strings), repeater (objects), group (nested object), inline (collapsible block
                 of fields on the same object), image, icon.
    Common props: key, label, hint, placeholder, half (two per row), rows (textarea).
@@ -68,8 +68,61 @@
 
   const RICH_HINT = "*слово* — виділення, **слово** — жирний, Enter — новий рядок.";
 
+  // Why a typed field's value can't be saved ("" = fine). Empty values are always fine: every field is optional.
+  const PRICE_NEGATIVE = /(^|[^\d\s])\s*[-−]\s*\d/;
+  function fieldError(f, value) {
+    if (value === undefined || value === null) return "";
+    if (f.type === "number") {
+      if (value === "") return "";
+      const n = Number(value);
+      if (!isFinite(n)) return "Введіть число.";
+      return n < 0 ? "Значення не може бути від'ємним." : "";
+    }
+    const v = String(value).trim();
+    if (!v) return "";
+    switch (f.type) {
+      case "price":
+        // free text ("~900 ₴", "650–750 ₴", "від 900 ₴"), but it must hold a number and not a negative one
+        if (PRICE_NEGATIVE.test(v)) return "Ціна не може бути від'ємною.";
+        return /\d/.test(v) ? "" : "Вкажіть ціну цифрами, наприклад 900 ₴ або 650–750 ₴.";
+      case "phone":
+        return window.DCLead && DCLead.isValidPhone(v) ? "" : "Невірний телефон. Приклад: +380 66 130 88 84.";
+      case "email":
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "Невірний email. Приклад: name@example.com.";
+      case "url":
+        return DCContent.safeUrl(v) === "#" && v !== "#" || /\s/.test(v)
+          ? "Таке посилання не підтримується: почніть з https://, mailto:, tel: або вкажіть шлях на сайті."
+          : "";
+      default:
+        return "";
+    }
+  }
+
+  // Every typed field of `fields` bound to `obj`, nested ones included (also in collapsed or never opened
+  // items). Returns [{ label, message, chain }]; chain = the repeater items that hold the field, outermost first.
+  function validateFields(fields, obj, chain, out) {
+    out = out || [];
+    chain = chain || [];
+    fields.forEach((f) => {
+      if (f.when && !f.when(obj)) return;
+      if (f.type === "inline") return validateFields(f.fields, obj, chain, out);
+      const inner = obj[f.key];
+      if (f.type === "group") {
+        if (inner && typeof inner === "object") validateFields(f.fields, inner, chain, out);
+        return;
+      }
+      if (f.type === "repeater") {
+        (Array.isArray(inner) ? inner : []).forEach((item) => item && typeof item === "object" && validateFields(f.fields, item, chain.concat([item]), out));
+        return;
+      }
+      const message = fieldError(f, inner);
+      if (message) out.push({ label: f.label || f.key, message, chain });
+    });
+    return out;
+  }
+
   function inputField(f, obj, ctx) {
-    const type = { url: "url", email: "email", phone: "tel", number: "number" }[f.type] || "text";
+    const type = { url: "url", email: "email", phone: "tel", number: "number", price: "text" }[f.type] || "text";
     const cur = obj[f.key];
     const inp = h("input", {
       class: "ff-input",
@@ -80,11 +133,10 @@
     });
     const warn = h("div", { class: "ff-warn hidden" });
     const check = () => {
-      if (f.type !== "url") return;
-      const v = inp.value.trim();
-      const bad = v && DCContent.safeUrl(v) === "#";
-      warn.textContent = bad ? "Таке посилання не підтримується: почніть з https://, mailto:, tel: або вкажіть шлях на сайті." : "";
-      warn.classList.toggle("hidden", !bad);
+      const msg = fieldError(f, obj[f.key]);
+      warn.textContent = msg;
+      warn.classList.toggle("hidden", !msg);
+      inp.setAttribute("aria-invalid", msg ? "true" : "false");
     };
     inp.addEventListener("input", () => {
       let v = inp.value;
@@ -520,5 +572,5 @@
     return box;
   }
 
-  window.DCForms = { h, renderFields, openItems };
+  window.DCForms = { h, renderFields, openItems, fieldError, validateFields };
 })();

@@ -19,11 +19,24 @@ only, not its code.
 5. Report what you saw, not what should be there. `ok` only if you saw it yourself; `problem` if it
    differs from the task, with exact steps to repeat it; `unclear` if you could not tell.
 
-A guard blocks some requests on purpose: signing in, sending a form, any write, and sites other than
-the preview. They fail with ERR_BLOCKED_BY_CLIENT or "Blocked by Web Inspector". That is not a bug of the
-site. Don't try to get around it. You may fill in a form and check its validation, with invented data only.
-Put what this stops you from checking, the admin panel above all, in `not_checked`. For links to other
-sites, phones and messengers check the address of the link, don't open it. WebKit here is not a real iPhone:
-the on-screen keyboard and the system date picker belong in `not_checked`.
+The admin panel (`/admin.html`) works with a separate test database, not with the live site. The last line of
+this prompt says if you can sign in. If you can, and the task is about the admin panel:
+
+- Sign in with the email `qa-preview@example.com` and the password `qa-preview`. They work only here.
+- «Зберегти» saves a draft that all admins share, and so do your two browsers: use one browser at a time for one
+  section. A section that already has a draft isn't yours, take another one or put the case in `not_checked`.
+  After saving, reload the page and check that the value is still there.
+- Publish only if the task is about publishing or about the public pages.
+- Leave the database as you found it: delete your drafts, and return the old version in «Історія» if you
+  published. If something is left, say in `not_checked` where.
+- Don't change admins. Addresses in the texts of the panel are replaced with `[email]` on purpose; never write
+  a real email in the report.
+
+A guard blocks some requests on purpose: sending a booking form, uploading photos, changing admin accounts, any
+write outside the site content of the test database, and sites other than the preview. They fail with
+ERR_BLOCKED_BY_CLIENT or "Blocked by Web Inspector". That is not a bug of the site. Don't try to get around it.
+You may fill in a form and check its validation, with invented data only. Put what this stops you from checking
+in `not_checked`. For links to other sites, phones and messengers check the address of the link, don't open it.
+WebKit here is not a real iPhone: the on-screen keyboard and the system date picker belong in `not_checked`.
 
 Write the report in Ukrainian, short and plain.

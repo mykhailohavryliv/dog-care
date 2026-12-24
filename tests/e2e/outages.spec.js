@@ -33,7 +33,6 @@ test.describe("Firestore fails every read", () => {
   });
 });
 
-// Grooming throws "firebase is not defined" in this case (known defect, its test comes with the fix).
 test.describe("Firebase SDK does not load (gstatic is down)", () => {
   test.use({ firebaseMode: "missing" });
 
@@ -42,6 +41,13 @@ test.describe("Firebase SDK does not load (gstatic is down)", () => {
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.locator('a[href^="tel:"]').first()).toBeAttached();
     await expect(page.locator("#contact form")).toBeVisible();
+  });
+
+  test("grooming: texts, phone and the form are shown, no errors", async ({ page }) => {
+    await page.goto("/grooming.html");
+    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator('a[href^="tel:"]').first()).toBeAttached();
+    await expect(page.locator("#bk-form")).toBeAttached();
   });
 });
 

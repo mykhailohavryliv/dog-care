@@ -3,6 +3,8 @@
 # Runs when the issue has the section "Перевірити на preview" filled in, or when the label "qa-preview" is
 # added (remove and add it to run again). Off until CLAUDE_ENABLED is "true".
 # Secret VERCEL_AUTOMATION_BYPASS_SECRET: needed if previews ask to log in to Vercel.
+# Secrets ADMIN_PREVIEW_EMAIL, ADMIN_PREVIEW_PASSWORD: an admin of the test Firebase project only, never of the live
+# one. Without them the agent can't check the admin panel.
 name: QA preview
 
 on:
@@ -104,6 +106,8 @@ jobs:
         env:
           PREVIEW_ORIGIN: ${{ steps.site.outputs.origin }}
           VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          QA_EMAIL: ${{ secrets.ADMIN_PREVIEW_EMAIL }}
+          QA_PASSWORD: ${{ secrets.ADMIN_PREVIEW_PASSWORD }}
         run: |
           mkdir -p qa-preview-evidence "$RUNNER_TEMP/mcp"
           # copies outside the workspace: the agent's browser can save files in the workspace
@@ -114,13 +118,19 @@ jobs:
             def server($args): {
               command: $bin,
               args: (["--headless", "--isolated", "--block-service-workers", "--init-page", $guard] + $args),
-              env: { PREVIEW_ORIGIN: env.PREVIEW_ORIGIN, VERCEL_BYPASS: env.VERCEL_BYPASS }
+              env: { PREVIEW_ORIGIN: env.PREVIEW_ORIGIN, VERCEL_BYPASS: env.VERCEL_BYPASS, QA_EMAIL: env.QA_EMAIL, QA_PASSWORD: env.QA_PASSWORD }
             };
             { mcpServers: {
               desktop: server(["--browser", "chromium", "--viewport-size", "1280x800"]),
               iphone: server(["--browser", "webkit", "--device", "iPhone 15"])
             } }' > "$RUNNER_TEMP/mcp.json"
           printf '\nThe preview is %s\n' "$PREVIEW_ORIGIN" >> "$RUNNER_TEMP/prompt.md"
+          if [ -n "$QA_EMAIL" ] && [ -n "$QA_PASSWORD" ]; then
+            echo 'Signing in to the admin panel: available.'
+          else
+            echo "::notice::No ADMIN_PREVIEW_EMAIL and ADMIN_PREVIEW_PASSWORD secrets, the admin panel is not checked" >&2
+            echo 'Signing in to the admin panel: NOT available, put it in `not_checked`.'
+          fi >> "$RUNNER_TEMP/prompt.md"
           {
             echo "prompt<<PROMPT_END_$GITHUB_RUN_ID"
             cat "$RUNNER_TEMP/prompt.md"
@@ -145,7 +155,7 @@ jobs:
           prompt: ${{ steps.browsers.outputs.prompt }}
           # Only the browsers, and Read to look at the screenshots. No shell, no editing, no other network.
           claude_args: >-
-            --max-turns 100
+            --max-turns 150
             --mcp-config ${{ runner.temp }}/mcp.json
             --allowedTools "${{ steps.browsers.outputs.tools }},Read(qa-preview-evidence/**),Read(.playwright-mcp/**)"
             --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Read(/${{ runner.temp }}/**)"
@@ -158,6 +168,7 @@ jobs:
           CLAIMS: ${{ steps.claude.outputs.structured_output }}
           PREVIEW_ORIGIN: ${{ steps.site.outputs.origin }}
           VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          QA_EMAIL: ${{ secrets.ADMIN_PREVIEW_EMAIL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           {

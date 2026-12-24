@@ -385,3 +385,11 @@ test("publish dialog takes focus and gives it back to the button", async ({ page
   await expect(modal).toBeHidden();
   await expect(btn).toBeFocused();
 });
+
+test("admins tab field has an accessible name", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "admins");
+  await expect(page.getByRole("textbox", { name: "Email нового адміна" })).toBeVisible();
+  await page.getByText("Email нового адміна").click();
+  await expect(page.locator("#adm-new-email")).toBeFocused();
+});

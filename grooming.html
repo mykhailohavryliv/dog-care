@@ -507,6 +507,7 @@
         height: 100%;
         object-fit: cover;
         object-position: center top;
+        background: url("assets/images/hero-grooming.webp") center top / cover;
         z-index: 0;
       }
       /* Gradient over the video for text readability */
@@ -3859,7 +3860,8 @@
           <div class="dc-hero-card">
             <video
               class="dc-hero-video"
-              src="assets/videos/grooming%20hero.mp4"
+              poster="assets/images/hero-grooming.webp"
+              preload="none"
               autoplay
               muted
               loop
@@ -5125,6 +5127,11 @@
       (function () {
         const v = document.querySelector(".dc-hero-video");
         if (!v) return;
+        // Phones keep the poster photo and never download the video.
+        if (window.matchMedia("(min-width: 769px)").matches) {
+          v.src = "assets/videos/hero-grooming.mp4";
+          v.play().catch(() => {});
+        }
         const RATE = 0.5;
         const setRate = () => {
           v.defaultPlaybackRate = RATE; // rate used when playback (re)starts

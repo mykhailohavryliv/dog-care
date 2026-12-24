@@ -293,9 +293,16 @@ test.describe("logout", () => {
   test("with unsaved changes, confirming signs out", async ({ page }) => {
     await signInAsAdmin(page);
     await typeTitle(page);
-    page.on("dialog", (d) => d.accept());
+    const dialogs = [];
+    page.on("dialog", (d) => {
+      dialogs.push(d.type());
+      d.accept();
+    });
     await page.getByRole("button", { name: "Вийти" }).click();
     await expect.poll(() => signedOut(page)).toBe("1");
+    // the reload after sign-out must not raise a second (beforeunload) dialog
+    await page.waitForTimeout(500);
+    expect(dialogs).toEqual(["confirm"]);
   });
 
   test("without changes it signs out with no question", async ({ page }) => {

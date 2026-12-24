@@ -201,7 +201,13 @@ This is the part that isn't obvious from reading any single file:
   allowed_formats, timestamp}` with `CLOUDINARY_API_SECRET`. There is no unsigned preset in the code. The grooming gallery is
   `grooming_page.gallery` (`[{ url, path, alt }]`); until one is published the page still reads the
   legacy `grm_photos` collection, and the admin pre-fills the list from it.
-- Firebase project id is `dog-care-9aef2`; the config object (apiKey etc.) is intentionally public
+- **Two Firebase projects**, chosen by host in `assets/js/firebase-config.js` (`window.DCFirebase` on the
+  pages, `require` in `api/cloudinary-sign.js`): the live `dog-care-9aef2` only for the addresses in
+  `LIVE_HOSTS`, the test `dog-care-prewie` for everything else (previews, localhost, unknown hosts).
+  **A new domain of the live site must be added to `LIVE_HOSTS` before it opens to visitors**, or it
+  shows the test content. Accounts, content and rules are separate: publish changes of
+  `firestore.rules` in both projects. Telegram and Cloudinary are not separated by this.
+- The Firebase config object (apiKey etc.) is intentionally public
   client config — that's expected for Firebase web apps and is not a secret by itself, but Firestore
   security rules (`firestore.rules`) are what actually gate writes.
 - **Leads.** Both booking forms post raw fields (`{ page, name, phone, pet, breed, service, date,

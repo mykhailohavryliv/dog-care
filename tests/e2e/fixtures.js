@@ -19,12 +19,27 @@ const test = base.extend({
   // Set to an HTTP status to make the lead endpoint fail: test.use({ leadStatus: 500 })
   leadStatus: [200, { option: true }],
 
+  // Hosts that are "down" for the test: any request to a URL containing one of these fails.
+  // test.use({ blocked: ["unpkg.com"] })
+  blocked: [[], { option: true }],
+
+  // What the page gets instead of Firebase: "stub" (no Firestore, default), "failing" (Firestore
+  // rejects every read) or "missing" (the SDK never loads, so there is no `firebase` at all).
+  firebaseMode: ["stub", { option: true }],
+
   leads: [
-    async ({ page, baseURL, leadStatus }, use) => {
+    async ({ page, baseURL, leadStatus, blocked, firebaseMode }, use) => {
       const leads = [];
-      await page.addInitScript(() => {
+      await page.addInitScript((mode) => {
+        if (mode === "missing") return;
+        const failing = () => {
+          const rejected = () => Promise.reject(new Error("firestore unavailable"));
+          const ref = { get: rejected, orderBy: () => ref, where: () => ref, limit: () => ref };
+          return { collection: () => ({ ...ref, doc: () => ({ get: rejected }) }) };
+        };
         window.firebase = { initializeApp() {} };
-      });
+        if (mode === "failing") window.firebase.firestore = failing;
+      }, firebaseMode);
       await page.route("**/*", (route) => {
         const url = route.request().url();
         if (new URL(url).pathname === "/api/send-telegram") {
@@ -32,6 +47,7 @@ const test = base.extend({
           return route.fulfill({ status: leadStatus, json: { ok: leadStatus === 200 } });
         }
         if (url.startsWith(baseURL)) return route.continue();
+        if (blocked.some((h) => url.includes(h))) return route.abort();
         if (CDN[url])
           return route.fulfill({
             path: CDN[url],

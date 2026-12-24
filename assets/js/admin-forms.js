@@ -47,20 +47,38 @@
   // Repeater items stay open across re-renders (keyed by the item object itself)
   const openItems = new WeakSet();
 
-  function label(f) {
+  // Unique across the whole page: repeater items hold the same fields many times
+  let uid = 0;
+  const nextId = (p) => "ff-" + p + "-" + ++uid;
+
+  function label(f, id) {
     if (!f.label) return null;
-    return h("label", { class: "ff-label", text: f.label });
+    return h("label", { class: "ff-label", text: f.label, id: id ? id : undefined });
   }
   function hint(f, extra) {
     const t = [f.hint, extra].filter(Boolean).join(" ");
     return t ? h("div", { class: "ff-hint", text: t }) : null;
   }
 
-  function wrap(f, control, extraHint) {
+  // `target` = the real form control the label belongs to (default: control itself when it is one).
+  // Composite controls (list, repeater, icons) are named through aria-labelledby instead.
+  function wrap(f, control, extraHint, target) {
+    target = target || control;
+    const labelable = /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+    const lab = label(f, labelable ? "" : nextId("lbl"));
+    if (lab) {
+      if (labelable) {
+        if (!target.id) target.id = nextId("in");
+        lab.htmlFor = target.id;
+      } else {
+        control.setAttribute("aria-labelledby", lab.id);
+        if (!control.getAttribute("role")) control.setAttribute("role", "group");
+      }
+    }
     return h(
       "div",
       { class: "ff" + (f.half ? " ff-half" : "") + (f.wide ? " ff-wide" : "") },
-      label(f),
+      lab,
       control,
       hint(f, extraHint),
     );
@@ -282,6 +300,7 @@
             value: v == null ? "" : String(v),
             placeholder: f.placeholder || "",
             readOnly: !!ctx.readOnly,
+            "aria-label": f.label ? f.label + " " + (i + 1) : undefined,
           });
           inp.addEventListener("input", () => {
             arr[i] = inp.value;
@@ -524,7 +543,7 @@
       ),
     );
     refresh();
-    return wrap(f, box);
+    return wrap(f, box, "", url);
   }
 
   function renderField(f, obj, ctx, path) {

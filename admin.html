@@ -1517,7 +1517,7 @@
         </div>
         <div id="login-form">
         <div class="fg">
-          <label>Email</label>
+          <label for="inp-user">Email</label>
           <input
             type="email"
             id="inp-user"
@@ -1526,7 +1526,7 @@
           />
         </div>
         <div class="fg">
-          <label>Пароль</label>
+          <label for="inp-pass">Пароль</label>
           <input
             type="password"
             id="inp-pass"
@@ -1535,7 +1535,7 @@
           />
         </div>
         <div class="fg hidden" id="fg-pass2">
-          <label>Повторіть пароль</label>
+          <label for="inp-pass2">Повторіть пароль</label>
           <input
             type="password"
             id="inp-pass2"
@@ -1601,7 +1601,7 @@
             </div>
             <div class="item-card" style="max-width: 600px; margin-bottom: 20px; gap: 0">
               <div class="fg">
-                <label>Email нового адміна</label>
+                <label for="adm-new-email">Email нового адміна</label>
                 <input id="adm-new-email" type="email" placeholder="name@example.com" />
               </div>
               <button class="btn-add" id="btn-add-admin" onclick="addAdmin()">
@@ -1843,7 +1843,10 @@
       // Content tabs, drafts and publishing live in assets/js/admin-cms.js (DCAdmin)
       const toast = (msg) => DCAdmin.toast(msg);
       function closeModal(id) {
-        document.getElementById(id).classList.add("hidden");
+        const m = document.getElementById(id);
+        const wasOpen = !m.classList.contains("hidden");
+        m.classList.add("hidden");
+        if (wasOpen && m._opener && m._opener.focus) m._opener.focus();
       }
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") closeModal("pub-modal");

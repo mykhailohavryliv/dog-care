@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isAllowed, realSignIn, PLACEHOLDER, TEST_PROJECT, TEST_API_KEY } = require("../.github/qa-preview/guard.js");
+const init = require("../.github/qa-preview/guard.js");
+const { isAllowed, realSignIn, PLACEHOLDER, TEST_PROJECT, TEST_API_KEY } = init;
 const { TEST, LIVE } = require("../assets/js/firebase-config.js");
 const { report } = require("../.github/qa-preview/report.js");
 
@@ -88,6 +89,29 @@ test("the real account replaces only the placeholder login", () => {
   assert.deepEqual(sent, { ...account, returnSecureToken: true });
   assert.equal(realSignIn(JSON.stringify({ email: "x@example.com", password: "qa-preview" }), account), null);
   assert.equal(realSignIn(null, account), null);
+});
+
+test("the real account never shows in the browser's list of requests", async () => {
+  const env = { PREVIEW_ORIGIN: origin, QA_EMAIL: "real@example.com", QA_PASSWORD: "secret" };
+  const before = { ...process.env };
+  Object.assign(process.env, env);
+  try {
+    let guard;
+    await init({
+      page: { context: () => ({ route: async (_, fn) => (guard = fn), routeWebSocket: async () => {}, addInitScript: async () => {} }) },
+    });
+    const calls = [];
+    await guard({
+      request: () => ({ url: () => auth("signInWithPassword"), method: () => "POST", postData: () => JSON.stringify(PLACEHOLDER) }),
+      fetch: async (o) => (calls.push(["fetch", JSON.parse(o.postData).password]), "response"),
+      fulfill: async (o) => calls.push(["fulfill", o.response]),
+      continue: async () => calls.push(["continue"]),
+      abort: async () => calls.push(["abort"]),
+    });
+    assert.deepEqual(calls, [["fetch", "secret"], ["fulfill", "response"]]);
+  } finally {
+    for (const k of Object.keys(env)) before[k] === undefined ? delete process.env[k] : (process.env[k] = before[k]);
+  }
 });
 
 const verdict = (cases, files = ["P1-desktop.png"]) =>

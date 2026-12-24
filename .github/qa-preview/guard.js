@@ -111,11 +111,14 @@ async function guard(route) {
 function hideEmails() {
   if (!/^\/admin(\.html)?$/.test(location.pathname)) return;
   const email = /[^\s@«»()<>,;:]+@[^\s@«»()<>,;:]+\.[a-z]{2,}/gi;
+  const isCode = (node) => /^(SCRIPT|STYLE|TEXTAREA)$/.test(node.nodeName);
   const clean = (node) => {
     if (node.nodeType === Node.TEXT_NODE) {
+      // The parser adds a long script in parts, so its text also comes here on its own.
+      if (node.parentNode && isCode(node.parentNode)) return;
       const text = node.data.replace(email, "[email]");
       if (text !== node.data) node.data = text;
-    } else if (!/^(SCRIPT|STYLE|TEXTAREA)$/.test(node.nodeName)) node.childNodes.forEach(clean);
+    } else if (!isCode(node)) node.childNodes.forEach(clean);
   };
   new MutationObserver((changes) => {
     for (const c of changes) c.type === "characterData" ? clean(c.target) : c.addedNodes.forEach(clean);

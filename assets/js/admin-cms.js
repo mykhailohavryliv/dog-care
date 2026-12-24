@@ -251,6 +251,7 @@
   }
 
   function discardChanges() {
+    if (Store.pendingUploads) return alert("Зачекайте, фото ще завантажується.");
     const keys = dirtyKeys();
     if (!keys.length) return;
     if (!confirm("Скасувати незбережені зміни (" + keys.map((k) => DCContent.DOC_LABELS[k]).join(", ") + ")?")) return;
@@ -587,6 +588,9 @@
     bar.querySelector(".sb-msg").textContent = Store.pendingUploads
       ? "⏳ Завантажується фото…"
       : "Незбережені зміни: " + dirty.map((k) => DCContent.DOC_LABELS[k]).join(", ");
+    const cancel = bar.querySelector(".sb-cancel");
+    cancel.setAttribute("aria-disabled", Store.pendingUploads ? "true" : "false");
+    cancel.title = Store.pendingUploads ? "Зачекайте, фото ще завантажується" : "";
     const pub = document.getElementById("btn-publish");
     pub.querySelector(".pub-count").textContent = drafts.length ? String(drafts.length) : "";
     pub.classList.toggle("has-drafts", drafts.length > 0);

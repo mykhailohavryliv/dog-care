@@ -137,6 +137,39 @@ test("nothing typed during a save hides the unsaved bar", async ({ page }) => {
   await expect(page.locator("#save-bar")).toBeHidden();
 });
 
+test("«Скасувати» не відкидає зміни, поки фото вантажиться", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "home");
+  await openSection(page, "SEO і превʼю посилань");
+  const title = page.locator(".ff-input").first();
+  await title.fill("Нова назва");
+  const dialogs = [];
+  page.on("dialog", (d) => {
+    dialogs.push(d.message());
+    d.dismiss();
+  });
+  await page.evaluate(() => {
+    window.DCAdmin.Store.pendingUploads = 1;
+    window.DCAdmin.refreshChrome();
+  });
+  await expect(page.locator(".sb-cancel")).toHaveAttribute("aria-disabled", "true");
+  await page.locator(".sb-cancel").click({ force: true });
+  await expect.poll(() => dialogs.length).toBe(1);
+  expect(dialogs[0]).toContain("Зачекайте");
+  await expect(title).toHaveValue("Нова назва");
+
+  // upload finished (or failed): cancel works again
+  await page.evaluate(() => {
+    window.DCAdmin.Store.pendingUploads = 0;
+    window.DCAdmin.refreshChrome();
+  });
+  await expect(page.locator(".sb-cancel")).toHaveAttribute("aria-disabled", "false");
+  page.removeAllListeners("dialog");
+  page.on("dialog", (d) => d.accept());
+  await page.locator(".sb-cancel").click();
+  await expect(page.locator("#save-bar")).toBeHidden();
+});
+
 async function importFile(page, data) {
   await signInAsAdmin(page);
   await openAdmin(page, "history");

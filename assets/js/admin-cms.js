@@ -2000,5 +2000,5 @@
     },
   };
 
-  window.DCAdmin = { start, Store, saveAll, discardChanges, openPublish, publishSelected, toast, uploadToCloudinary, resizeToJpeg, refreshChrome };
+  window.DCAdmin = { start, Store, hasUnsaved: () => dirtyKeys().length > 0, saveAll, discardChanges, openPublish, publishSelected, toast, uploadToCloudinary, resizeToJpeg, refreshChrome };
 })();

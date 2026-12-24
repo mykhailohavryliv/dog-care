@@ -94,3 +94,19 @@ test("images whose size comes from the file reserve their space", async ({ page 
   const r = await page.locator(".dc-process-center").evaluate((i) => i.getBoundingClientRect());
   expect(r.width / r.height).toBeCloseTo(316 / 447, 1);
 });
+
+test("hero video: photo on phones without downloading the video, small video on desktop", async ({ page }, testInfo) => {
+  const videos = [];
+  page.on("request", (r) => /\.mp4($|\?)/.test(r.url()) && videos.push(r.url()));
+  await page.goto("/index.html");
+  const v = page.locator(".dc-hero-video");
+  await expect(v).toHaveAttribute("poster", /hero-home\.webp$/);
+  await page.waitForTimeout(500);
+  if (testInfo.project.name === "mobile") {
+    expect(videos).toHaveLength(0);
+    await expect(v).not.toHaveAttribute("src", /.+/);
+  } else {
+    await expect(v).toHaveAttribute("src", /hero-home\.mp4$/);
+    expect(require("fs").statSync("assets/videos/hero-home.mp4").size).toBeLessThan(2 * 1024 * 1024);
+  }
+});

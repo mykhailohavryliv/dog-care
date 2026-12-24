@@ -61,6 +61,7 @@ async function signInAsAdmin(page, { email = "admin@example.com", docs = {}, acc
       const user = { uid, email, emailVerified: true };
       const auth = {
         currentUser: user,
+        signOut: async () => sessionStorage.setItem("__signedOut", "1"),
         onAuthStateChanged(callback) {
           setTimeout(() => callback(user));
           return () => {};

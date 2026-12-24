@@ -1827,7 +1827,10 @@
       }
 
       async function doLogout() {
+        // Ask before signing out: after "stay" the session must still be alive to save.
+        if (window.DCAdmin && DCAdmin.hasUnsaved() && !confirm("Є незбережені зміни. Вийти без збереження?")) return;
         await firebase.auth().signOut();
+        if (window.DCAdmin) DCAdmin.confirmLeave();
         location.reload();
       }
       ["inp-user", "inp-pass", "inp-pass2"].forEach((id) =>

@@ -326,3 +326,57 @@ test("price text: a range and an approximate price are fine, a negative or a wor
   for (const ok of ["~900 ₴", "650–750 ₴", "від 900 ₴", "650-750 ₴", "17 550 ₴", "180 €/міс", ""]) expect(await check(ok)).toBe("");
   for (const bad of ["-50", "-50 ₴", "від -50 ₴", "abc"]) expect(await check(bad)).not.toBe("");
 });
+
+test.describe("logout", () => {
+  async function typeTitle(page) {
+    await openAdmin(page, "home");
+    await openSection(page, "SEO і превʼю посилань");
+    await page.locator(".ff-input").first().fill("Нова назва");
+    await expect(page.locator("#save-bar")).toBeVisible();
+  }
+  const signedOut = (page) => page.evaluate(() => sessionStorage.getItem("__signedOut"));
+
+  test("with unsaved changes it asks first and staying keeps the session", async ({ page }) => {
+    await signInAsAdmin(page);
+    await typeTitle(page);
+    const dialogs = [];
+    page.on("dialog", (d) => {
+      dialogs.push(d.message());
+      d.dismiss();
+    });
+    await page.getByRole("button", { name: "Вийти" }).click();
+
+    await expect.poll(() => dialogs.length).toBe(1);
+    expect(await signedOut(page)).toBeNull();
+    await expect(page.locator(".ff-input").first()).toHaveValue("Нова назва");
+    await expect(page.locator("#save-bar")).toBeVisible();
+  });
+
+  test("with unsaved changes, confirming signs out", async ({ page }) => {
+    await signInAsAdmin(page);
+    await typeTitle(page);
+    const dialogs = [];
+    page.on("dialog", (d) => {
+      dialogs.push(d.type());
+      d.accept();
+    });
+    await page.getByRole("button", { name: "Вийти" }).click();
+    await expect.poll(() => signedOut(page)).toBe("1");
+    // the reload after sign-out must not raise a second (beforeunload) dialog
+    await page.waitForTimeout(500);
+    expect(dialogs).toEqual(["confirm"]);
+  });
+
+  test("without changes it signs out with no question", async ({ page }) => {
+    await signInAsAdmin(page);
+    await page.goto("/admin.html");
+    const dialogs = [];
+    page.on("dialog", (d) => {
+      dialogs.push(d.message());
+      d.accept();
+    });
+    await page.getByRole("button", { name: "Вийти" }).click();
+    await expect.poll(() => signedOut(page)).toBe("1");
+    expect(dialogs).toEqual([]);
+  });
+});

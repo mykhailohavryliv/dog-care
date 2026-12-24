@@ -91,3 +91,19 @@ test("booking dialog closes on Escape", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator("#booking-modal")).toHaveAttribute("aria-hidden", "true");
 });
+
+test("hero video: photo on phones without downloading the video, small video on desktop", async ({ page }, testInfo) => {
+  const videos = [];
+  page.on("request", (r) => /\.mp4($|\?)/.test(r.url()) && videos.push(r.url()));
+  await page.goto("/grooming.html");
+  const v = page.locator(".dc-hero-video");
+  await expect(v).toHaveAttribute("poster", /hero-grooming\.webp$/);
+  await page.waitForTimeout(500);
+  if (testInfo.project.name === "mobile") {
+    expect(videos).toHaveLength(0);
+    await expect(v).not.toHaveAttribute("src", /.+/);
+  } else {
+    await expect(v).toHaveAttribute("src", /hero-grooming\.mp4$/);
+    expect(require("fs").statSync("assets/videos/hero-grooming.mp4").size).toBeLessThan(2 * 1024 * 1024);
+  }
+});

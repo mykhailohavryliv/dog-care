@@ -496,13 +496,20 @@ function Hero({ onBook }) {
         <div className="dc-hero-card">
           <video
             className="dc-hero-video"
-            src="assets/videos/0_Human_Peoples_1280x720.mp4"
+            poster="assets/images/hero-home.webp"
+            preload="none"
             autoPlay
             muted
             loop
             playsInline
             ref={(el) => {
-              if (el) el.playbackRate = 0.5;
+              if (!el) return;
+              el.playbackRate = 0.5;
+              // Phones keep the poster photo and never download the video.
+              if (!el.getAttribute("src") && window.matchMedia("(min-width: 769px)").matches) {
+                el.src = "assets/videos/hero-home.mp4";
+                el.play().catch(() => {});
+              }
             }}
             onLoadedMetadata={(e) => {
               e.target.playbackRate = 0.5;

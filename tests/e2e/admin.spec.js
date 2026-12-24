@@ -347,3 +347,41 @@ test.describe("logout", () => {
     expect(dialogs).toEqual([]);
   });
 });
+
+test("admin field labels are tied to their fields and ids are unique", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "home");
+  await openSection(page, "SEO і превʼю посилань");
+
+  const bad = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
+    const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+    const orphan = [...document.querySelectorAll("label.ff-label[for]")]
+      .filter((l) => !document.getElementById(l.htmlFor))
+      .map((l) => l.textContent);
+    return { dup, orphan, count: document.querySelectorAll("label.ff-label[for]").length };
+  });
+  expect(bad.count).toBeGreaterThan(0);
+  expect(bad.dup).toEqual([]);
+  expect(bad.orphan).toEqual([]);
+
+  const label = page.locator("label.ff-label[for]").first();
+  const name = (await label.textContent()).trim();
+  await expect(page.getByRole("textbox", { name, exact: true }).first()).toBeVisible();
+  await label.click();
+  await expect(page.locator("#" + (await label.getAttribute("for")))).toBeFocused();
+});
+
+test("publish dialog takes focus and gives it back to the button", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "home");
+  const btn = page.locator("#btn-publish");
+  await btn.focus();
+  await btn.click();
+  const modal = page.locator("#pub-modal");
+  await expect(modal).toBeVisible();
+  await expect(modal.locator(":focus")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+  await expect(btn).toBeFocused();
+});

@@ -1843,7 +1843,10 @@
       // Content tabs, drafts and publishing live in assets/js/admin-cms.js (DCAdmin)
       const toast = (msg) => DCAdmin.toast(msg);
       function closeModal(id) {
-        document.getElementById(id).classList.add("hidden");
+        const m = document.getElementById(id);
+        const wasOpen = !m.classList.contains("hidden");
+        m.classList.add("hidden");
+        if (wasOpen && m._opener && m._opener.focus) m._opener.focus();
       }
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") closeModal("pub-modal");

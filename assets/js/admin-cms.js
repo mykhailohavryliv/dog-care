@@ -415,7 +415,13 @@
         }),
       );
     }
+    // remember what had focus (the publish button) only on the first open; the dialog re-opens itself
+    // after a draft is discarded
+    if (modal.classList.contains("hidden")) modal._opener = document.activeElement;
     modal.classList.remove("hidden");
+    const first = modal.querySelector(".pub-check input") || modal.querySelector(".modal-close");
+    modal.querySelector(".modal").setAttribute("tabindex", "-1");
+    (first || modal.querySelector(".modal")).focus();
   }
 
   async function publishSelected() {
@@ -435,6 +441,7 @@
     const done = res.filter((r) => r[1] === "published").map((r) => DCContent.DOC_LABELS[r[0]]);
     if (done.length) toast("🚀 Опубліковано: " + done.join(", "));
     modal.classList.add("hidden");
+    if (modal._opener && modal._opener.focus) modal._opener.focus();
     renderTab(currentTab);
     refreshChrome();
   }

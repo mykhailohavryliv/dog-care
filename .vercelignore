@@ -20,3 +20,4 @@ wrangler.jsonc
 .assetsignore
 _headers
 _redirects
+lighthouserc.json

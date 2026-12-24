@@ -25,3 +25,4 @@ pr-body.md
 # QA preview agent
 qa-preview-evidence
 .playwright-mcp
+.lighthouseci

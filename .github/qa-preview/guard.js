@@ -98,7 +98,9 @@ async function guard(route) {
     return route.abort("blockedbyclient");
   if (new URL(url).pathname === SIGN_IN && new URL(url).origin !== origin) {
     const postData = realSignIn(request.postData(), account);
-    return postData ? route.continue({ postData }) : route.abort("blockedbyclient");
+    if (!postData) return route.abort("blockedbyclient");
+    // Sent outside the page: with route.continue the browser's list of requests shows the changed body.
+    return route.fulfill({ response: await route.fetch({ postData }) });
   }
   const secret = process.env.VERCEL_BYPASS;
   if (secret && new URL(url).origin === origin)

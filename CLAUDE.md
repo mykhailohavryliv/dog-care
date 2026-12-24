@@ -84,8 +84,11 @@ into a comment. It doesn't repeat after new commits: remove and add the label `q
 
 `.github/workflows/qa-preview.yml` is a manual tester: it opens the Vercel preview in Chromium and in
 WebKit with an iPhone screen. It runs when the issue has the section «Перевірити на preview» filled in, or
-when the label `qa-preview` is added. Files are in `.github/qa-preview`. Until previews have their own Firebase
-project, `guard.js` blocks signing in, sending leads and every write in its browsers: don't loosen it.
+when the label `qa-preview` is added. Files are in `.github/qa-preview`. In its browsers `guard.js` allows signing
+in and saving site content only in the test Firebase project; the live project, leads, uploads and admin accounts
+are blocked: don't loosen it. The agent types a placeholder login and the guard puts in the real account from the
+secrets `ADMIN_PREVIEW_EMAIL` and `ADMIN_PREVIEW_PASSWORD` (an admin of the test project only). A branch older than
+`assets/js/firebase-config.js` has to merge `main` first, its preview still opens the live project.
 
 **The home page's React app lives in `src/home.jsx`.** After editing it run `npm install` (once) and
 `npm run build:home`, and commit both files — `index.html` loads the compiled `assets/js/home.js`,

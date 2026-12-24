@@ -187,6 +187,35 @@ test("import rejects a service with a non-numeric price", async ({ page }) => {
   expect(msg).not.toContain("Імпортувати як чернетки");
 });
 
+test("inviting the same email again resends the email and keeps the invite", async ({ page }) => {
+  const invite = { email: "vet@example.com", addedBy: "admin@example.com" };
+  await signInAsAdmin(page, { accounts: ["vet@example.com"] });
+  await openAdmin(page, "admins");
+  const dialogs = [];
+  page.on("dialog", (d) => {
+    dialogs.push(d.message());
+    d.accept();
+  });
+
+  // first invite works as before
+  await page.locator("#adm-new-email").fill("vet@example.com");
+  await page.locator("#btn-add-admin").click();
+  await expect(page.locator("#admins-grid")).toContainText("Запрошення");
+  const first = await page.evaluate(() => ({ ...window.__store.get("admin_invites/vet@example.com") }));
+  expect(first.email).toBe(invite.email);
+  expect(await page.evaluate(() => window.__resetEmails)).toEqual(["vet@example.com"]);
+
+  // second one only resends the email
+  await page.locator("#adm-new-email").fill("vet@example.com");
+  await page.locator("#btn-add-admin").click();
+  await expect.poll(() => page.evaluate(() => window.__resetEmails.length)).toBe(2);
+  expect(dialogs).toEqual([]);
+  expect(await page.evaluate(() => [...window.__store.keys()].filter((k) => k.startsWith("admin_invites/")))).toEqual([
+    "admin_invites/vet@example.com",
+  ]);
+  expect(await page.evaluate(() => ({ ...window.__store.get("admin_invites/vet@example.com") }))).toEqual(first);
+});
+
 // ── validation of typed fields before a draft is saved ──
 const draftWritten = (page, key) => page.evaluate((k) => window.__store.has("site_content_draft/" + k), key);
 async function saveDraft(page) {

@@ -1,7 +1,7 @@
 // A signed-in admin for admin.html: Firebase Auth and an in-memory, Firestore (writes only through transactions), installed
 // in the page instead of the stub from fixtures.js. Extend it when a test needs more of the API.
 //   docs: { "collection/id": data }; a Date in the data is returned as a Firestore Timestamp.
-async function signInAsAdmin(page, { email = "admin@example.com", docs = {} } = {}) {
+async function signInAsAdmin(page, { email = "admin@example.com", docs = {}, accounts = [] } = {}) {
   const uid = "admin-1";
   const seed = { "meta/setup": { by: uid }, [`admins/${uid}`]: { email, addedBy: "" }, ...docs };
   const isDate = (v) => v instanceof Date;
@@ -11,7 +11,7 @@ async function signInAsAdmin(page, { email = "admin@example.com", docs = {} } = 
   ]);
 
   await page.addInitScript(
-    ({ uid, email, entries }) => {
+    ({ uid, email, entries, accounts }) => {
       const timestamp = (millis) => ({ toMillis: () => millis, toDate: () => new Date(millis) });
       const store = new Map(
         entries.map(([path, data]) => [
@@ -27,7 +27,12 @@ async function signInAsAdmin(page, { email = "admin@example.com", docs = {} } = 
             docs.sort((a, b) => (order(a.data()[field]) - order(b.data()[field])) * (dir === "desc" ? -1 : 1)),
           ),
         limit: () => query(name, sort),
-        get: async () => ({ docs: sort([...store.keys()].filter((p) => p.startsWith(name + "/")).map(snapshot)) }),
+        where: (field, op, value) =>
+          query(name, (docs) => sort(docs).filter((d) => d.data()[field] === value)),
+        get: async () => {
+          const docs = sort([...store.keys()].filter((p) => p.startsWith(name + "/")).map(snapshot));
+          return { docs, empty: docs.length === 0 };
+        },
       });
       const db = {
         collection: (name) => ({
@@ -35,6 +40,13 @@ async function signInAsAdmin(page, { email = "admin@example.com", docs = {} } = 
           doc: (id = "auto-" + Math.random().toString(36).slice(2)) => ({
             path: name + "/" + id,
             get: async () => snapshot(name + "/" + id),
+            // Like the rules: an existing document can't be rewritten (admin_invites has no update).
+            set: async (data) => {
+              if (name === "admin_invites" && store.has(name + "/" + id)) {
+                throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
+              }
+              store.set(name + "/" + id, data);
+            },
           }),
         }),
         // Writes only happen inside a transaction, applied to the in-memory store.
@@ -54,9 +66,19 @@ async function signInAsAdmin(page, { email = "admin@example.com", docs = {} } = 
           return () => {};
         },
       };
-      window.firebase = { initializeApp() {}, auth: () => auth, firestore: Object.assign(() => db, { FieldValue: { serverTimestamp: () => timestamp(Date.now()) } }) };
+      // Accounts that already exist in Auth; createUserWithEmailAndPassword refuses them.
+      window.__resetEmails = [];
+      const tmpAuth = {
+        setPersistence: async () => {},
+        createUserWithEmailAndPassword: async (mail) => {
+          if (accounts.includes(mail)) throw Object.assign(new Error("in use"), { code: "auth/email-already-in-use" });
+          return { user: { uid: "new-" + mail } };
+        },
+      };
+      auth.sendPasswordResetEmail = async (mail) => void window.__resetEmails.push(mail);
+      window.firebase = { initializeApp: () => ({ auth: () => tmpAuth, delete: async () => {} }), app: () => ({ options: {} }), auth: Object.assign(() => auth, { Auth: { Persistence: { NONE: "none" } } }), firestore: Object.assign(() => db, { FieldValue: { serverTimestamp: () => timestamp(Date.now()) } }) };
     },
-    { uid, email, entries },
+    { uid, email, entries, accounts },
   );
 }
 

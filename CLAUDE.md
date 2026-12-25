@@ -8,7 +8,7 @@ A static marketing site for a dog grooming business (`index.html`, `grooming.htm
 Firebase-Auth-gated admin panel (`admin.html`) for editing site content, and one Vercel serverless
 function (`api/send-telegram.js`) that forwards booking-form submissions to Telegram. There is no
 bundler and nothing is built on deploy — pages are large single HTML files with inline `<script>`
-blocks and CDN-loaded dependencies (React 18 UMD, GSAP/ScrollTrigger for animation, Firebase compat
+blocks and libraries loaded by script tags (React 18 UMD from `assets/js/vendor/`; from CDNs GSAP/ScrollTrigger for animation, Firebase compat
 SDKs for Firestore). The one compile step is the home page's JSX: `src/home.jsx` → `assets/js/home.js`
 (esbuild, committed; see below).
 
@@ -31,17 +31,18 @@ lead pipeline — `assets/js/lead.js` and `api/send-telegram.js`:
 node --test 'tests/*.test.js'      # or: npm test
 ```
 
-Browser tests (Playwright, desktop and mobile) cover both booking forms, the home page sections and a few
+Browser tests (Playwright: Chromium and WebKit, desktop and mobile) cover both booking forms, the home page sections and a few
 admin screens:
 
 ```
-npx playwright install chromium   # once
+npx playwright install chromium webkit   # once
 npm run test:e2e
 ```
 
 They run offline (`tests/e2e/fixtures.js`): CDN libraries come from `node_modules`, Firebase is a stub,
-so pages show the defaults, and `/api/send-telegram` is mocked. When changing the version of React or
-GSAP on a page, change it in `package.json` and in `fixtures.js` too.
+so pages show the defaults, and `/api/send-telegram` is mocked. When changing the version of GSAP on a
+page, change it in `package.json` and in `fixtures.js` too. React is served by the site itself: after changing its
+version in `package.json` copy both `umd/*.production.min.js` files to `assets/js/vendor/` (a unit test compares them).
 
 Admin tests (`tests/e2e/admin.spec.js`) open `admin.html` with a signed-in admin and an in-memory,
 read-only Firestore from `tests/e2e/admin-firebase.js`. Saving, publishing and uploads aren't stubbed yet.
@@ -233,7 +234,7 @@ field to the matching section in `TABS`. A new top-level doc also needs an entry
 `DOC_LABELS` and the `contentKey` list in `firestore.rules`.
 
 **CDN scripts are pinned with Subresource Integrity** (`integrity` + `crossorigin` on every
-unpkg/cdnjs/gstatic tag, `AUTH_SDK_SRI` in `site-content.js` for the preview-mode Auth SDK). When
+cdnjs/gstatic tag, `AUTH_SDK_SRI` in `site-content.js` for the preview-mode Auth SDK). When
 changing a library version, update its hash too (sha384 of the exact file), or the browser refuses
 to run it.
 

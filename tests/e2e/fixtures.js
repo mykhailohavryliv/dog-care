@@ -9,8 +9,6 @@ const { test: base, expect } = require("@playwright/test");
 
 const lib = (p) => path.join(__dirname, "../../node_modules", p);
 const CDN = {
-  "https://unpkg.com/react@18.3.1/umd/react.production.min.js": lib("react/umd/react.production.min.js"),
-  "https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js": lib("react-dom/umd/react-dom.production.min.js"),
   "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js": lib("gsap/dist/gsap.min.js"),
   "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js": lib("gsap/dist/ScrollTrigger.min.js"),
 };
@@ -20,7 +18,7 @@ const test = base.extend({
   leadStatus: [200, { option: true }],
 
   // Hosts that are "down" for the test: any request to a URL containing one of these fails.
-  // test.use({ blocked: ["unpkg.com"] })
+  // test.use({ blocked: ["cdnjs.cloudflare.com"] })
   blocked: [[], { option: true }],
 
   // What the page gets instead of Firebase: "stub" (no Firestore, default), "failing" (Firestore

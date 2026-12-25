@@ -51,14 +51,18 @@ test.describe("Firebase SDK does not load (gstatic is down)", () => {
   });
 });
 
-// TC-24: unpkg serves React. The home page is a React app and shows a blank page without it (known
-// defect, its test comes with the fix); the grooming page doesn't use unpkg.
-test.describe("unpkg is down", () => {
-  test.use({ blocked: ["unpkg.com"] });
+// TC-24: no CDN answers at all (unpkg, cdnjs, gstatic, fonts). The home page is a React app and is blank
+// without React, so React has to come from the site itself (#72).
+test.describe("every outside host is down", () => {
+  test.use({ blocked: ["https://"], firebaseMode: "missing" });
 
-  test("grooming is unaffected", async ({ page }) => {
-    await page.goto("/grooming.html");
-    await expect(page.locator("h1")).toBeVisible();
-    await expect(page.locator('a[href^="tel:"]').first()).toBeAttached();
-  });
+  for (const p of PAGES) {
+    test(`${p.file}: texts, phone and the form are still there`, async ({ page }) => {
+      await page.goto(p.file);
+      await expect(page.locator("h1")).toBeVisible();
+      await expect(page.locator("h1")).not.toHaveText("");
+      await expect(page.locator('a[href^="tel:"]').first()).toHaveAttribute("href", /^tel:\+?\d+/);
+      await expect(page.locator(p.form)).toBeAttached();
+    });
+  }
 });

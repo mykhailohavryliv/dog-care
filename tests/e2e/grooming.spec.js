@@ -107,3 +107,25 @@ test("hero video: photo on phones without downloading the video, small video on 
     expect(require("fs").statSync("assets/videos/hero-grooming.mp4").size).toBeLessThan(2 * 1024 * 1024);
   }
 });
+
+test.describe("process cards", () => {
+  test("cards not reached yet stay fully opaque and unblurred", async ({ page }) => {
+    await page.goto("/grooming.html");
+    const journey = page.locator(".gp-journey");
+    await expect(journey).toHaveClass(/is-ready/);
+    const styles = await page.locator(".gp-journey .gp-card").evaluateAll((els) =>
+      els.map((e) => ({ opacity: getComputedStyle(e).opacity, filter: getComputedStyle(e).filter })),
+    );
+    expect(styles).toHaveLength(5);
+    for (const s of styles) expect(s).toEqual({ opacity: "1", filter: "none" });
+  });
+
+  test("with reduced motion every card is in place", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/grooming.html");
+    const transforms = await page.locator(".gp-journey .gp-card").evaluateAll((els) =>
+      els.map((e) => ({ opacity: getComputedStyle(e).opacity, lift: getComputedStyle(e).getPropertyValue("--lift").trim() })),
+    );
+    for (const t of transforms) expect(t).toEqual({ opacity: "1", lift: "0px" });
+  });
+});

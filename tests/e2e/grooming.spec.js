@@ -104,7 +104,21 @@ test("closed booking dialog has nothing the keyboard can reach", async ({ page }
   expect(focusable).toBe(false);
 });
 
-test("booking dialog opens again after closing", async ({ page }) => {
+test("closing the dialog right after opening does not move focus into it later", async ({ page }) => {
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#booking-modal")).toBeHidden();
+  await page.evaluate(() => {
+    window.bkOpen();
+    window.bkClose();
+  });
+  await page.waitForTimeout(200);
+  const inside = await page.evaluate(() =>
+    document.getElementById("booking-modal").contains(document.activeElement)
+  );
+  expect(inside).toBe(false);
+});
+
+test("booking dialog opens again after closing",async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator("#booking-modal")).toBeHidden();
   await page.locator(".foot-cta-btn:visible").first().click();

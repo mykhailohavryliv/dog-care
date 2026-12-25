@@ -95,14 +95,14 @@ test("images whose size comes from the file reserve their space", async ({ page 
   expect(r.width / r.height).toBeCloseTo(316 / 447, 1);
 });
 
-test("hero video: photo on phones without downloading the video, small video on desktop", async ({ page }, testInfo) => {
+test("hero video: photo on phones without downloading the video, small video on desktop", async ({ page, isMobile }) => {
   const videos = [];
   page.on("request", (r) => /\.mp4($|\?)/.test(r.url()) && videos.push(r.url()));
   await page.goto("/index.html");
   const v = page.locator(".dc-hero-video");
   await expect(v).toHaveAttribute("poster", /hero-home\.webp$/);
   await page.waitForTimeout(500);
-  if (testInfo.project.name === "mobile") {
+  if (isMobile) {
     expect(videos).toHaveLength(0);
     await expect(v).not.toHaveAttribute("src", /.+/);
   } else {

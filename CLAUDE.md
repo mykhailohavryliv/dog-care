@@ -46,6 +46,12 @@ GSAP on a page, change it in `package.json` and in `fixtures.js` too.
 Admin tests (`tests/e2e/admin.spec.js`) open `admin.html` with a signed-in admin and an in-memory,
 read-only Firestore from `tests/e2e/admin-firebase.js`. Saving, publishing and uploads aren't stubbed yet.
 
+`tests/e2e/a11y.spec.js` runs axe on the three public pages and fails on critical and serious problems. The ones
+that already have an issue are in its `KNOWN` list: a fix removes its line.
+
+Lighthouse (`npx lhci autorun`, targets in `lighthouserc.json`) measures the home and grooming pages in CI. It needs
+the internet and only warns; reports are in the `lighthouse-reports` artifact.
+
 Everything else (most of the admin panel, drafts, uploads) is verified by opening the page in a browser and
 exercising the flow.
 

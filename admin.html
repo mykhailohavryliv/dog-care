@@ -1882,7 +1882,7 @@
           <div class="ic-sub">${escHtml(sub)}</div>
         </div>
       </div>
-      ${isMe ? "" : `<div class="ic-actions"><button class="btn-del" onclick="removeAdmin('${doc.id}')">🗑 Прибрати доступ</button></div>`}
+      ${isMe ? "" : `<div class="ic-actions"><button class="btn-del" data-uid="${escHtml(doc.id)}" onclick="removeAdmin(this.dataset.uid)">🗑 Прибрати доступ</button></div>`}
     </div>`;
           });
           invites.docs.forEach((doc) => {

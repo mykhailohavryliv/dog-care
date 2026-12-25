@@ -1214,8 +1214,7 @@
 
       /* Scroll states (only once JS marks the stage ready — graceful no-JS fallback) */
       .gp-journey.is-ready .gp-card {
-        opacity: 0.16;
-        filter: blur(2px);
+        /* Not reached yet: lowered, but the text stays fully readable (contrast) */
         --lift: 32px;
       }
       .gp-journey.is-ready .gp-card.is-past {
@@ -1291,6 +1290,16 @@
         }
         .gp-journey.is-ready .gp-card.is-active {
           --lift: -6px;
+        }
+      }
+
+      /* Reduced motion: every card is in place at once (after the mobile rules, so it wins) */
+      @media (prefers-reduced-motion: reduce) {
+        .gp-journey.is-ready .gp-card,
+        .gp-journey.is-ready .gp-card.is-past,
+        .gp-journey.is-ready .gp-card.is-active {
+          --lift: 0px;
+          transition: none;
         }
       }
 

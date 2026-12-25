@@ -65,7 +65,30 @@ test("a long admin email stays inside its card", async ({ page }) => {
   expect(overflow.card).toBeLessThanOrEqual(1);
 });
 
-test("an empty services list is not published", async ({ page }) => {
+test("an admin id with quotes and tags is shown safely and removed by its exact id", async ({ page }) => {
+  const id = `x'"><img src=x onerror="window.__xss=1">`;
+  await signInAsAdmin(page, { docs: { [`admins/${id}`]: { email: "other@example.com", addedBy: "admin@example.com" } } });
+  await openAdmin(page, "admins");
+
+  const cards = page.locator("#admins-grid .item-card");
+  await expect(cards).toHaveCount(2);
+  // own account has no button; the other one has exactly one, and no injected element
+  const own = cards.filter({ hasText: "це ви" });
+  await expect(own.locator(".btn-del")).toHaveCount(0);
+  await expect(page.locator("#admins-grid img")).toHaveCount(0);
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+
+  const other = cards.filter({ hasText: "other@example.com" });
+  await expect(other.locator(".btn-del")).toHaveAttribute("data-uid", id);
+  page.once("dialog", (d) => d.accept());
+  await other.locator(".btn-del").click();
+  await expect(cards).toHaveCount(1);
+  expect(await page.evaluate(() => [...window.__store.keys()].filter((k) => k.startsWith("admins/")))).toEqual([
+    "admins/admin-1",
+  ]);
+});
+
+test("an empty services list is not published",async ({ page }) => {
   const published = JSON.stringify([{ id: "a", tab: "A", title: "A", features: [] }]);
   await signInAsAdmin(page, {
     docs: {

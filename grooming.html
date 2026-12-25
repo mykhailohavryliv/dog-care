@@ -3679,7 +3679,9 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js" integrity="sha384-XMIl1b2Ez9tKAM0R5q67/iLdfnlLBl9kfo40X5WMtCPb+3OLplrjnOxZTYCg1SKY" crossorigin="anonymous"></script>
     <script src="assets/js/firebase-config.js"></script>
     <script>
-      firebase.initializeApp(DCFirebase.configFor(location.hostname));
+      try {
+        firebase.initializeApp(DCFirebase.configFor(location.hostname));
+      } catch (e) {}
     </script>
     <!-- Editable content defaults + loader shared with index.html / admin.html -->
     <script src="assets/js/site-content.js"></script>

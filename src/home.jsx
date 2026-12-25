@@ -1,4 +1,4 @@
-// index.html app (React 18, loaded as UMD globals React / ReactDOM from unpkg).
+// index.html app (React 18, loaded as UMD globals React / ReactDOM from assets/js/vendor).
 // Source of assets/js/home.js — after editing run:  npm run build:home
 // Compiled as a classic script (no modules): top-level declarations are globals, as before.
 // Dog Care — shared components

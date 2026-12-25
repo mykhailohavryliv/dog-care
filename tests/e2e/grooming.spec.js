@@ -92,14 +92,14 @@ test("booking dialog closes on Escape", async ({ page }) => {
   await expect(page.locator("#booking-modal")).toHaveAttribute("aria-hidden", "true");
 });
 
-test("hero video: photo on phones without downloading the video, small video on desktop", async ({ page }, testInfo) => {
+test("hero video: photo on phones without downloading the video, small video on desktop", async ({ page, isMobile }) => {
   const videos = [];
   page.on("request", (r) => /\.mp4($|\?)/.test(r.url()) && videos.push(r.url()));
   await page.goto("/grooming.html");
   const v = page.locator(".dc-hero-video");
   await expect(v).toHaveAttribute("poster", /hero-grooming\.webp$/);
   await page.waitForTimeout(500);
-  if (testInfo.project.name === "mobile") {
+  if (isMobile) {
     expect(videos).toHaveLength(0);
     await expect(v).not.toHaveAttribute("src", /.+/);
   } else {

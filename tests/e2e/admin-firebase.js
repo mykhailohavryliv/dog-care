@@ -78,7 +78,7 @@ async function signInAsAdmin(page, { email = "admin@example.com", docs = {}, acc
         },
       };
       auth.sendPasswordResetEmail = async (mail) => void window.__resetEmails.push(mail);
-      window.firebase = { initializeApp: () => ({ auth: () => tmpAuth, delete: async () => {} }), app: () => ({ options: {} }), auth: Object.assign(() => auth, { Auth: { Persistence: { NONE: "none" } } }), firestore: Object.assign(() => db, { FieldValue: { serverTimestamp: () => timestamp(Date.now()) } }) };
+      window.firebase = { initializeApp: () => ({ auth: () => tmpAuth, delete: async () => {} }), app: () => ({ options: {} }), auth: Object.assign(() => auth, { Auth: { Persistence: { NONE: "none" } } }), firestore: Object.assign(() => db, { FieldValue: { serverTimestamp: () => timestamp(Date.now()) }, Timestamp: { fromMillis: timestamp } }) };
     },
     { uid, email, entries, accounts },
   );

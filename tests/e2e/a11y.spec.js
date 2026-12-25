@@ -4,7 +4,6 @@ const { test, expect } = require("./fixtures");
 
 // Problems that already have an issue. The fix removes its line here, and the test then guards it.
 const KNOWN = [
-  { issue: 75, page: "grooming.html", rule: "aria-hidden-focus", target: /^#booking-modal$/ },
 ];
 
 async function expectNoSeriousProblems(page, file) {

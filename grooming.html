@@ -2304,11 +2304,14 @@
         padding: 20px;
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.25s;
+        visibility: hidden;
+        transition: opacity 0.25s, visibility 0s linear 0.25s;
       }
       .bk-overlay.open {
         opacity: 1;
         pointer-events: auto;
+        visibility: visible;
+        transition: opacity 0.25s, visibility 0s;
       }
       .bk-modal {
         background: rgba(255, 253, 240, 0.94);
@@ -6012,6 +6015,7 @@
 
         /* ── Booking modal ── */
         var bkOpener = null;
+        var bkFocusTimer = null;
         var bkContactPhone = ""; /* set in initGroomingPage, shown when sending fails */
         var bkSubmitLabel = null;
 
@@ -6051,12 +6055,16 @@
           var first = matchMedia("(pointer: coarse)").matches
             ? modal.querySelector(".bk-modal")
             : document.getElementById("bk-name");
-          setTimeout(function () { first.focus(); }, 50);
+          clearTimeout(bkFocusTimer);
+          bkFocusTimer = setTimeout(function () {
+            if (modal.classList.contains("open")) first.focus();
+          }, 50);
         }
         window.bkOpen = bkOpen;
 
         function bkClose() {
           var modal = document.getElementById("booking-modal");
+          clearTimeout(bkFocusTimer);
           modal.classList.remove("open");
           modal.setAttribute("aria-hidden", "true");
           document.body.style.overflow = "";

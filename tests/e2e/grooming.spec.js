@@ -92,6 +92,26 @@ test("booking dialog closes on Escape", async ({ page }) => {
   await expect(page.locator("#booking-modal")).toHaveAttribute("aria-hidden", "true");
 });
 
+test("closed booking dialog has nothing the keyboard can reach", async ({ page }) => {
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#booking-modal")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("#booking-modal")).toBeHidden();
+  const focusable = await page.evaluate(() => {
+    const modal = document.getElementById("booking-modal");
+    modal.querySelector("#bk-name").focus();
+    return modal.contains(document.activeElement);
+  });
+  expect(focusable).toBe(false);
+});
+
+test("booking dialog opens again after closing", async ({ page }) => {
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#booking-modal")).toBeHidden();
+  await page.locator(".foot-cta-btn:visible").first().click();
+  await expect(page.locator("#bk-form")).toBeVisible();
+  await expect(page.locator("#booking-modal")).toHaveClass(/open/);
+});
+
 test("hero video: photo on phones without downloading the video, small video on desktop", async ({ page, isMobile }) => {
   const videos = [];
   page.on("request", (r) => /\.mp4($|\?)/.test(r.url()) && videos.push(r.url()));

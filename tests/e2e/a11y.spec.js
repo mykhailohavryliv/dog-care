@@ -4,7 +4,6 @@ const { test, expect } = require("./fixtures");
 
 // Problems that already have an issue. The fix removes its line here, and the test then guards it.
 const KNOWN = [
-  { issue: 75, page: "grooming.html", rule: "aria-hidden-focus", target: /^#booking-modal$/ },
   { issue: 78, page: "grooming.html", rule: "color-contrast", target: /^(#bk-|\.bk-|a\[href\$="privacy\.html"\]\[target)/ },
 ];
 

@@ -2304,11 +2304,14 @@
         padding: 20px;
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.25s;
+        visibility: hidden;
+        transition: opacity 0.25s, visibility 0s linear 0.25s;
       }
       .bk-overlay.open {
         opacity: 1;
         pointer-events: auto;
+        visibility: visible;
+        transition: opacity 0.25s, visibility 0s;
       }
       .bk-modal {
         background: rgba(255, 253, 240, 0.78);

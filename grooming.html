@@ -223,6 +223,10 @@
         background: #fff;
         color: var(--ink);
       }
+      /* Below the hero the bar sits over light content: make it dark so the white text keeps contrast */
+      .dc-nav.past-hero .dc-nav-inner {
+        background: rgba(20, 16, 12, 0.92);
+      }
       .dc-logo {
         display: flex;
         align-items: center;
@@ -5034,7 +5038,10 @@
       window.addEventListener(
         "scroll",
         () => {
-          /* main page keeps the full-width bar — no pill on scroll */
+          /* main page keeps the full-width bar — no pill on scroll; it turns dark once the hero is behind it */
+          const hero = document.querySelector(".dc-hero");
+          const limit = hero ? hero.offsetHeight - nav.offsetHeight : 0;
+          nav.classList.toggle("past-hero", window.scrollY > limit);
         },
         { passive: true },
       );

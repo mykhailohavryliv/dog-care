@@ -6,7 +6,6 @@ const { test, expect } = require("./fixtures");
 const KNOWN = [
   { issue: 76, page: "grooming.html", rule: "color-contrast", target: /^\.gp-c\d / },
   { issue: 75, page: "grooming.html", rule: "aria-hidden-focus", target: /^#booking-modal$/ },
-  { issue: 77, page: "grooming.html", rule: "color-contrast", target: /\.dc-nav-(link|cta)/ },
   { issue: 78, page: "grooming.html", rule: "color-contrast", target: /^(#bk-|\.bk-|a\[href\$="privacy\.html"\]\[target)/ },
 ];
 

@@ -47,6 +47,7 @@ async function signInAsAdmin(page, { email = "admin@example.com", docs = {}, acc
               }
               store.set(name + "/" + id, data);
             },
+            delete: async () => void store.delete(name + "/" + id),
           }),
         }),
         // Writes only happen inside a transaction, applied to the in-memory store.

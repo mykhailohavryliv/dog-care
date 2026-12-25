@@ -1,45 +1,62 @@
 # dog-care
 
-Static site (index.html, admin.html, grooming.html) plus one serverless
-function (`api/send-telegram.js`) that keeps the Telegram bot token off the
-client. Deploy the whole repo as a single Vercel project — Vercel serves the
-HTML/assets as static files and auto-detects `api/*.js` as functions.
+Website of the Dog Care dog school and grooming salon: static pages (`index.html`, `grooming.html`,
+`privacy.html`, `404.html`), an admin panel for editing their content (`admin.html`) and three small
+server handlers in `api/`: `send-telegram.js` sends booking requests to Telegram (the bot token stays
+on the server), `cloudinary-sign.js` signs photo uploads for admins, `seo.js` builds `robots.txt` and
+`sitemap.xml`.
 
-## Deploy
+The site runs on **Cloudflare Workers** only. Vercel is being switched off (#84); until then its old
+project still builds previews from GitHub. Content lives in Firebase (Firestore), photos in Cloudinary.
 
-1. `vercel` (from repo root) or import the repo via the Vercel dashboard.
-2. In the project's Environment Variables, add:
-   - `TELEGRAM_BOT_TOKEN` — get a fresh one from @BotFather (the old one
-     leaked into git history and must be treated as compromised).
+## Hosting (Cloudflare)
+
+Config: `wrangler.jsonc`, entry point `cloudflare/worker.mjs` (runs the `api/*.js` handlers and serves the
+videos; everything else is static files).
+
+1. Cloudflare → Workers & Pages → `dog-care` is connected to this GitHub repo: every push to `main`
+   deploys, every pull request gets a preview URL (without secrets, so its forms don't send).
+2. In the Worker's Settings → Variables and Secrets add, with type **Secret**:
+   - `TELEGRAM_BOT_TOKEN` — from @BotFather. An old token leaked into git history: it must be revoked
+     and replaced (#34, #82).
    - `TELEGRAM_CHAT_ID`
-   - `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — Cloudinary → Settings →
-     API Keys. Photo uploads in the admin are signed by `/api/cloudinary-sign`
-     (admins only). Then delete or disable the old unsigned upload preset
-     `dog_care_unsigned` (Settings → Upload → Upload presets), otherwise
-     anyone who knows its name can still upload.
-3. `vercel --prod` (or redeploy from the dashboard) after adding the env vars.
-   Recommended: in Vercel → Firewall add a rate-limit rule for the path
-   `/api/send-telegram` (e.g. 10 requests / 10 min per IP). The function has its
-   own per-instance limit, but instances don't share it.
-4. Paste `firestore.rules` into the Firebase Console (Firestore → Rules → Publish).
-   The admin needs the current rules for drafts and history; with older rules it
-   opens read-only and says so.
-5. Open `admin.html`: the first visit creates the first admin account; more
-   admins are added in its «Адміни» tab.
+   - `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — Cloudinary → Settings → API Keys. Photo uploads
+     in the admin are signed by `/api/cloudinary-sign` (admins only).
+   - optional `CLOUDINARY_CLOUD_NAME`, if the photos move to another Cloudinary account.
+3. Lead form limit: 5 per minute per IP (`ratelimits` in `wrangler.jsonc`) plus the handler's own
+   limit. Both are approximate; on the site's own domain add a Cloudflare rate-limiting rule for
+   `/api/send-telegram` (#86).
+4. A new domain of the live site must be added to `LIVE_HOSTS` in `assets/js/firebase-config.js` before
+   it opens to visitors, otherwise it shows the test content (#87).
 
-## Deploy to Cloudflare
+Values of keys and tokens never go into the code, issues or pull requests.
 
-The same repo also runs on Cloudflare Workers (`wrangler.jsonc`, `cloudflare/worker.mjs`); Vercel is
-not affected.
+## Firebase
 
-1. Cloudflare → Workers & Pages → `dog-care` is connected to this GitHub repo and deploys every push
-   to `main`.
-2. In the Worker's Settings → Variables and Secrets add, with type **Secret**: `TELEGRAM_BOT_TOKEN`,
-   `TELEGRAM_CHAT_ID`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
-3. Lead form limit: 5 per minute per IP (`ratelimits` in `wrangler.jsonc`) plus the function's own
-   limit. Both are approximate.
+There are two Firebase projects: the live one, used only by the addresses in `LIVE_HOSTS`, and a test
+one for everything else (previews, localhost). Accounts, content and rules are separate.
 
-Local run: `npm install`, then `npm run dev:cloudflare`.
+1. Paste `firestore.rules` into the Firebase Console of **both** projects (Firestore → Rules →
+   Publish), and again after every change of the file. The admin needs the current rules for drafts
+   and history; with older rules it opens read-only and says so.
+2. Open `admin.html`: in a project without admins the first visit creates the first admin account;
+   more admins are added in its «Адміни» tab.
+
+## Development
+
+Needs Node 24 and Python 3 (the browser tests serve the pages with `python3 -m http.server`).
+
+```
+npm ci                                   # once, and after the dependencies change
+npx playwright install chromium webkit   # once
+npm run dev:cloudflare                   # local site with the API; secrets in .dev.vars (git-ignored)
+npm test                                 # unit tests
+npm run test:e2e                         # browser tests (Chromium and WebKit, desktop and mobile)
+npm run build:home                       # after editing src/home.jsx; commit assets/js/home.js too
+```
+
+How tasks are done — one issue, one small pull request with a test, what the agents in `.github/` do —
+and how the code is organised is described in [CLAUDE.md](CLAUDE.md).
 
 ## Editing the site (admin.html)
 
@@ -48,7 +65,7 @@ publish.
 
 - **Зберегти** saves your edits as a draft (shared by all admins).
 - **👁 Перегляд** opens the site with drafts applied (only for a signed-in
-  admin; there's a banner at the top).
+  admin; a note in the bottom-left corner says so).
 - **🚀 Опублікувати** shows what changed per section and makes it live. The
   previous version is kept in **🕘 Історія**, where any version can be
   restored as a draft.

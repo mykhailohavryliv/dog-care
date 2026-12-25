@@ -9,6 +9,8 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.18.0",
     "@playwright/test": "1.66.1",
     "esbuild": "0.28.2",
     "gsap": "3.12.5",

@@ -3863,7 +3863,18 @@
             <a href="index.html#team" class="dc-mobile-link">Команда</a>
             <a href="grooming.html" class="dc-mobile-link active">Грумінг</a>
             <a href="#контакти" class="dc-mobile-link">Контакти</a>
-            <a href="index.html#contact" class="dc-mobile-link">Записатися</a>
+            <a
+              href="#booking-modal"
+              class="dc-mobile-link"
+              id="mobileBook"
+              onclick="
+                document.getElementById('burger').classList.remove('open');
+                document.getElementById('mobileMenu').classList.remove('open');
+                bkOpen();
+                return false;
+              "
+              >Записатися</a
+            >
           </div>
         </div>
       </div>
@@ -4922,7 +4933,7 @@
           Заповніть форму — ми передзвонимо для підтвердження
         </p>
 
-        <form id="bk-form" class="bk-form" onsubmit="bkSubmit(event)">
+        <form id="bk-form" class="bk-form" novalidate onsubmit="bkSubmit(event)">
           <div class="bk-row">
             <div class="bk-field" id="bk-field-name">
               <label for="bk-name">Ваше ім'я *</label>
@@ -6005,6 +6016,7 @@
         /* ── Booking modal ── */
         var bkOpener = null;
         var bkFocusTimer = null;
+        var bkCloseTimer = null; /* auto-close after a sent lead */
         var bkContactPhone = ""; /* set in initGroomingPage, shown when sending fails */
         var bkSubmitLabel = null;
 
@@ -6019,6 +6031,7 @@
 
         function bkOpen() {
           var modal = document.getElementById("booking-modal");
+          clearTimeout(bkCloseTimer);
           bkOpener = document.activeElement;
           modal.classList.add("open");
           modal.setAttribute("aria-hidden", "false");
@@ -6046,7 +6059,10 @@
             : document.getElementById("bk-name");
           clearTimeout(bkFocusTimer);
           bkFocusTimer = setTimeout(function () {
-            if (modal.classList.contains("open")) first.focus();
+            /* don't steal focus if the user (or a script) already moved into a field */
+            var active = document.activeElement;
+            var inside = active && active !== modal && modal.contains(active) && !active.classList.contains("bk-modal");
+            if (modal.classList.contains("open") && !inside) first.focus();
           }, 50);
         }
         window.bkOpen = bkOpen;
@@ -6054,6 +6070,7 @@
         function bkClose() {
           var modal = document.getElementById("booking-modal");
           clearTimeout(bkFocusTimer);
+          clearTimeout(bkCloseTimer);
           modal.classList.remove("open");
           modal.setAttribute("aria-hidden", "true");
           document.body.style.overflow = "";
@@ -6131,6 +6148,8 @@
               var mins = Number(m[1]) * 60 + Number(m[2]);
               ok = mins >= 8 * 60 && mins <= 21 * 60;
             }
+            /* the form has novalidate, so the browser no longer enforces min */
+            if (val < bkMinDate()) ok = false;
           }
           bkSetError("bk-field-datetime", !ok);
           return ok;
@@ -6217,7 +6236,8 @@
         function bkShowSuccess() {
           document.getElementById("bk-form").classList.add("bk-hidden");
           document.getElementById("bk-success").classList.remove("bk-hidden");
-          setTimeout(bkClose, 4000);
+          clearTimeout(bkCloseTimer);
+          bkCloseTimer = setTimeout(bkClose, 4000);
         }
 
         initGroomingPage();

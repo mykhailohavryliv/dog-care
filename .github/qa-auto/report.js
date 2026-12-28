@@ -4,14 +4,27 @@ const fs = require("node:fs");
 
 const cell = (s) => String(s).replace(/[\r\n|]+/g, " ").replace(/[<>@`]/g, "").slice(0, 300);
 
+// passed | failed | skipped. A skipped test proves nothing, but it is not a failure either:
+// tests that are meant for one device only are skipped in the other projects.
+function stateOf(t) {
+  if (t.status === "skipped") return "skipped";
+  if (t.status === "unexpected") return "failed";
+  // "expected" and "flaky" (passed on a retry) both ended with a pass
+  return (t.results || []).some((r) => r.status === "passed") ? "passed" : "failed";
+}
+
+const MARK = { passed: "✓", failed: "✗", skipped: "–" };
+const ICON = { passed: "✅", failed: "❌", skipped: "⏭️" };
+const combine = (states) =>
+  states.includes("failed") ? "failed" : states.includes("passed") ? "passed" : "skipped";
+
 function collect(suite, out = []) {
   for (const spec of suite.specs || [])
     for (const t of spec.tests || [])
       out.push({
         title: spec.title,
         project: t.projectName,
-        // a skipped test proves nothing
-        ok: t.status === "expected" && (t.results || []).some((r) => r.status === "passed"),
+        state: stateOf(t),
       });
   for (const s of suite.suites || []) collect(s, out);
   return out;
@@ -25,20 +38,25 @@ function report({ claims, results, issue, runUrl }) {
       m.set(t.title, [...(m.get(t.title) || []), t]);
     return [...m].map(([title, runs]) => ({
       title: title.slice(prefix.length).trim(),
-      ok: runs.every((r) => r.ok),
-      where: runs.map((r) => `${r.project} ${r.ok ? "✓" : "✗"}`).join(", "),
+      state: combine(runs.map((r) => r.state)),
+      where: runs.map((r) => `${r.project} ${MARK[r.state]}`).join(", "),
     }));
   };
-  const line = (t) => `${t.ok ? "✅" : "❌"} ${cell(t.title)} (${cell(t.where)})`;
+  const line = (t) => `${ICON[t.state]} ${cell(t.title)} (${cell(t.where)})`;
 
   const criteria = ((claims && claims.criteria) || []).map((c) => {
     const proof = byTitle(`${c.id}:`);
-    const status = !proof.length ? "⚠️ немає тесту" : proof.every((p) => p.ok) ? "✅" : "❌";
+    const state = combine(proof.map((p) => p.state));
+    const status = !proof.length
+      ? "⚠️ немає тесту"
+      : state === "skipped"
+        ? "⏭️ не запускався"
+        : ICON[state];
     return { ...c, proof, status };
   });
   const attacks = byTitle("X:");
-  const failed = criteria.some((c) => c.status === "❌") || attacks.some((a) => !a.ok);
-  const complete = criteria.length > 0 && criteria.every((c) => c.proof.length);
+  const failed = criteria.some((c) => c.status === "❌") || attacks.some((a) => a.state === "failed");
+  const complete = criteria.length > 0 && criteria.every((c) => c.proof.length && c.status !== "⏭️ не запускався");
   const verdict = failed
     ? "❌ знайдено проблеми"
     : complete
@@ -51,6 +69,7 @@ function report({ claims, results, issue, runUrl }) {
     for (const c of criteria)
       out.push(`| ${cell(c.id)}. ${cell(c.text)} | ${c.status} | ${c.proof.map(line).join("<br>") || "—"} |`);
   } else out.push("Агент не повернув списку критеріїв, перевірте вручну.");
+  if (tests.some((t) => t.state === "skipped")) out.push("", "✓ пройшов, ✗ провалився, – пропущено в цьому проєкті.");
   if (attacks.length) out.push("", "**Спроби зламати**", "", ...attacks.map((a) => `- ${line(a)}`));
   const rest = (claims && claims.not_checked) || [];
   if (rest.length) out.push("", "**Перевірити людині**", "", ...rest.map((r) => `- ${cell(r)}`));

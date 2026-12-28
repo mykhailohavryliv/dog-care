@@ -3867,7 +3867,18 @@
             <a href="index.html#team" class="dc-mobile-link">Команда</a>
             <a href="grooming.html" class="dc-mobile-link active">Грумінг</a>
             <a href="#контакти" class="dc-mobile-link">Контакти</a>
-            <a href="index.html#contact" class="dc-mobile-link">Записатися</a>
+            <a
+              href="#booking-modal"
+              class="dc-mobile-link"
+              id="mobileBook"
+              onclick="
+                document.getElementById('burger').classList.remove('open');
+                document.getElementById('mobileMenu').classList.remove('open');
+                bkOpen();
+                return false;
+              "
+              >Записатися</a
+            >
           </div>
         </div>
       </div>

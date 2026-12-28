@@ -29,6 +29,24 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI" crossorigin="anonymous"
     />
     <style>
+      /* Arial resized to the metrics of the web fonts, so text doesn't jump
+         when Manrope / Unbounded replace it (CLS). */
+      @font-face {
+        font-family: "Manrope Fallback";
+        src: local("Arial"), local("Liberation Sans"), local("Helvetica");
+        size-adjust: 101.7%;
+        ascent-override: 104.9%;
+        descent-override: 29.5%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: "Unbounded Fallback";
+        src: local("Arial"), local("Liberation Sans"), local("Helvetica");
+        size-adjust: 134.8%;
+        ascent-override: 73.8%;
+        descent-override: 18.2%;
+        line-gap-override: 0%;
+      }
 
 
 
@@ -84,8 +102,8 @@
         --radius-md: 22px;
         --radius-lg: 32px;
         --radius-xl: 44px;
-        --display: "Unbounded", system-ui, sans-serif;
-        --body: "Manrope", system-ui, sans-serif;
+        --display: "Unbounded", "Unbounded Fallback", system-ui, sans-serif;
+        --body: "Manrope", "Manrope Fallback", system-ui, sans-serif;
       }
 
       * {

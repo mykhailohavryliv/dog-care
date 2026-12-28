@@ -978,9 +978,9 @@
   };
 
   const SERVICE_FIELDS = [
-    { key: "tab", label: "Назва вкладки", half: true },
+    { key: "tab", label: "Назва вкладки", half: true, required: "Вкажіть назву вкладки: без неї послуга буде порожньою вкладкою на сайті." },
     { key: "icon", label: "Іконка (емодзі)", half: true, placeholder: "🐾" },
-    { key: "title", label: "Заголовок" },
+    { key: "title", label: "Заголовок", required: "Вкажіть заголовок послуги." },
     { key: "desc", type: "textarea", label: "Опис" },
     { key: "features", type: "list", label: "Пункти списку", addLabel: "Додати пункт" },
     { key: "price", type: "number", label: "Ціна «від»", half: true },

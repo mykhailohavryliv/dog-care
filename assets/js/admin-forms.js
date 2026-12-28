@@ -88,7 +88,11 @@
 
   // Why a typed field's value can't be saved ("" = fine). Empty values are always fine: every field is optional.
   const PRICE_NEGATIVE = /(^|[^\d\s])\s*[-−]\s*\d/;
+  // A field with `required: true` (or `required: "message"`) is the exception: it can't be empty.
   function fieldError(f, value) {
+    if (f.required && (value === undefined || value === null || !String(value).trim())) {
+      return typeof f.required === "string" ? f.required : "Заповніть це поле.";
+    }
     if (value === undefined || value === null) return "";
     if (f.type === "number") {
       if (value === "") return "";

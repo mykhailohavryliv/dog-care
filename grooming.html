@@ -6036,9 +6036,9 @@
           modal.classList.add("open");
           modal.setAttribute("aria-hidden", "false");
           document.body.style.overflow = "hidden";
-          /* Reset form state */
+          /* Reset view state only: what was typed stays if the dialog was closed without sending
+             (the form is cleared after a sent lead, see bkShowSuccess) */
           document.getElementById("bk-form").classList.remove("bk-hidden");
-          document.getElementById("bk-form").reset();
           document.getElementById("bk-success").classList.add("bk-hidden");
           document
             .querySelectorAll("#bk-form .bk-has-error")
@@ -6234,6 +6234,8 @@
         window.bkSubmit = bkSubmit;
 
         function bkShowSuccess() {
+          /* the lead is sent: the next form starts empty */
+          document.getElementById("bk-form").reset();
           document.getElementById("bk-form").classList.add("bk-hidden");
           document.getElementById("bk-success").classList.remove("bk-hidden");
           clearTimeout(bkCloseTimer);

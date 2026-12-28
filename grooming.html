@@ -4933,7 +4933,7 @@
           Заповніть форму — ми передзвонимо для підтвердження
         </p>
 
-        <form id="bk-form" class="bk-form" onsubmit="bkSubmit(event)">
+        <form id="bk-form" class="bk-form" novalidate onsubmit="bkSubmit(event)">
           <div class="bk-row">
             <div class="bk-field" id="bk-field-name">
               <label for="bk-name">Ваше ім'я *</label>
@@ -6142,6 +6142,8 @@
               var mins = Number(m[1]) * 60 + Number(m[2]);
               ok = mins >= 8 * 60 && mins <= 21 * 60;
             }
+            /* the form has novalidate, so the browser no longer enforces min */
+            if (val < bkMinDate()) ok = false;
           }
           bkSetError("bk-field-datetime", !ok);
           return ok;

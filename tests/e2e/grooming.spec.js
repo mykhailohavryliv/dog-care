@@ -36,6 +36,20 @@ test("booking form rejects an incomplete phone and sends nothing", async ({ page
   expect(leads).toHaveLength(0);
 });
 
+test("booking form shows the site's own hints for an empty name and focuses it", async ({ page, leads }) => {
+  await expect(page.locator("#bk-form")).toHaveAttribute("novalidate", "");
+  await page.locator("#bk-name").fill("");
+  await page.locator("#bk-phone").fill("06613");
+  /* Enter submits the form; a tap on the button can miss when the blur hint moves it */
+  await page.locator("#bk-phone").press("Enter");
+
+  await expect(page.locator("#bk-name-err")).toBeVisible();
+  await expect(page.locator("#bk-name-err")).toContainText("Введіть ваше ім'я");
+  await expect(page.locator("#bk-phone-err")).toBeVisible();
+  await expect(page.locator("#bk-name")).toBeFocused();
+  expect(leads).toHaveLength(0);
+});
+
 function futureAt(time) {
   const d = new Date(Date.now() + 3 * 86400000);
   const p = (n) => String(n).padStart(2, "0");

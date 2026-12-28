@@ -126,3 +126,10 @@ test("hero text has size-matched fallback fonts, so web fonts don't shift it (CL
   expect(rules).toHaveLength(2);
   for (const v of rules) expect(v).toMatch(/%$/);
 });
+
+test("contacts next to the form are links: call, mail, map", async ({ page }) => {
+  const side = page.locator("#contact .dc-form-side");
+  await expect(side.locator('a[href^="tel:"]')).toHaveAttribute("href", "tel:+380661308884");
+  await expect(side.locator('a[href^="mailto:"]')).toHaveAttribute("href", /^mailto:.+@.+/);
+  await expect(side.locator('a[href^="https://maps.google.com/?q="]')).toContainText("Молодіжна");
+});

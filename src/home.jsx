@@ -1150,18 +1150,28 @@ function ContactForm() {
             </p>
             {SITE.contacts.school.phone && (
               <div className="dc-contact-row">
-                <span className="dc-contact-ic">📞</span> {SITE.contacts.school.phone}
+                <span className="dc-contact-ic">📞</span>{" "}
+                {DCContent.link("tel", SITE.contacts.school.phone) ? (
+                  <a href={DCContent.link("tel", SITE.contacts.school.phone)}>{SITE.contacts.school.phone}</a>
+                ) : (
+                  SITE.contacts.school.phone
+                )}
               </div>
             )}
             {SITE.contacts.email && (
               <div className="dc-contact-row">
-                <span className="dc-contact-ic">✉️</span> {SITE.contacts.email}
+                <span className="dc-contact-ic">✉️</span>{" "}
+                <a href={DCContent.link("mailto", SITE.contacts.email)}>{SITE.contacts.email}</a>
               </div>
             )}
-            <div className="dc-contact-row">
-              <span className="dc-contact-ic">📍</span>{" "}
-              {[SITE.contacts.city, SITE.contacts.address].filter(Boolean).join(", ")}
-            </div>
+            {[SITE.contacts.city, SITE.contacts.address].some(Boolean) && (
+              <div className="dc-contact-row">
+                <span className="dc-contact-ic">📍</span>{" "}
+                <a href={DCContent.mapHref(SITE.contacts)} target="_blank" rel="noopener noreferrer">
+                  {[SITE.contacts.city, SITE.contacts.address].filter(Boolean).join(", ")}
+                </a>
+              </div>
+            )}
             {SITE.contacts.school.hours && (
               <div className="dc-contact-row">
                 <span className="dc-contact-ic">⏰</span> {SITE.contacts.school.hours}

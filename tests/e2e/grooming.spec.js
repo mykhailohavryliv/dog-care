@@ -177,3 +177,39 @@ test.describe("process cards", () => {
     for (const t of transforms) expect(t).toEqual({ opacity: "1", lift: "0px" });
   });
 });
+
+test("booking dialog reopened after a lead is not closed by the old timer", async ({ page }) => {
+  await page.clock.install();
+  await fillRequired(page);
+  await page.locator(".bk-submit").click();
+  await expect(page.locator("#bk-success")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#booking-modal")).toHaveAttribute("aria-hidden", "true");
+  await page.locator(".foot-cta-btn:visible").first().click();
+  await page.locator("#bk-name").fill("Олена");
+
+  await page.clock.runFor(5000);
+  await expect(page.locator("#booking-modal")).toHaveAttribute("aria-hidden", "false");
+  await expect(page.locator("#bk-name")).toHaveValue("Олена");
+});
+
+test("booking dialog does not pull focus back once a field is already focused", async ({ page }) => {
+  await page.goto("/grooming.html");
+  await page.evaluate(() => {
+    window.bkOpen();
+    document.getElementById("bk-phone").focus();
+  });
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => document.activeElement.id)).toBe("bk-phone");
+});
+
+test("booking dialog still closes by itself after a lead", async ({ page }) => {
+  await page.clock.install();
+  await fillRequired(page);
+  await page.locator(".bk-submit").click();
+  await expect(page.locator("#bk-success")).toBeVisible();
+
+  await page.clock.runFor(4500);
+  await expect(page.locator("#booking-modal")).toHaveAttribute("aria-hidden", "true");
+});

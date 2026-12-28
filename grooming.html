@@ -6016,6 +6016,7 @@
         /* ── Booking modal ── */
         var bkOpener = null;
         var bkFocusTimer = null;
+        var bkCloseTimer = null; /* auto-close after a sent lead */
         var bkContactPhone = ""; /* set in initGroomingPage, shown when sending fails */
         var bkSubmitLabel = null;
 
@@ -6030,6 +6031,7 @@
 
         function bkOpen() {
           var modal = document.getElementById("booking-modal");
+          clearTimeout(bkCloseTimer);
           bkOpener = document.activeElement;
           modal.classList.add("open");
           modal.setAttribute("aria-hidden", "false");
@@ -6057,7 +6059,10 @@
             : document.getElementById("bk-name");
           clearTimeout(bkFocusTimer);
           bkFocusTimer = setTimeout(function () {
-            if (modal.classList.contains("open")) first.focus();
+            /* don't steal focus if the user (or a script) already moved into a field */
+            var active = document.activeElement;
+            var inside = active && active !== modal && modal.contains(active) && !active.classList.contains("bk-modal");
+            if (modal.classList.contains("open") && !inside) first.focus();
           }, 50);
         }
         window.bkOpen = bkOpen;
@@ -6065,6 +6070,7 @@
         function bkClose() {
           var modal = document.getElementById("booking-modal");
           clearTimeout(bkFocusTimer);
+          clearTimeout(bkCloseTimer);
           modal.classList.remove("open");
           modal.setAttribute("aria-hidden", "true");
           document.body.style.overflow = "";
@@ -6228,7 +6234,8 @@
         function bkShowSuccess() {
           document.getElementById("bk-form").classList.add("bk-hidden");
           document.getElementById("bk-success").classList.remove("bk-hidden");
-          setTimeout(bkClose, 4000);
+          clearTimeout(bkCloseTimer);
+          bkCloseTimer = setTimeout(bkClose, 4000);
         }
 
         initGroomingPage();

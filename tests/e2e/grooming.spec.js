@@ -140,6 +140,38 @@ test("booking dialog opens again after closing",async ({ page }) => {
   await expect(page.locator("#booking-modal")).toHaveClass(/open/);
 });
 
+test("closing the dialog without sending keeps what was typed", async ({ page }) => {
+  await page.locator("#bk-name").fill("Марія");
+  await page.locator("#bk-phone").fill("0661308884");
+  await page.locator("#booking-modal").click({ position: { x: 2, y: 2 } });
+  await expect(page.locator("#booking-modal")).toBeHidden();
+  await page.locator(".foot-cta-btn:visible").first().click();
+  await expect(page.locator("#bk-form")).toBeVisible();
+  await expect(page.locator("#bk-name")).toHaveValue("Марія");
+  await expect(page.locator("#bk-phone")).toHaveValue("+380 66 130 88 84");
+});
+
+test("after a sent lead the new form is empty", async ({ page, leads }) => {
+  await page.locator("#bk-name").fill("Марія");
+  await page.locator("#bk-phone").fill("0661308884");
+  await page.locator("#bk-pet").selectOption("Кіт");
+  await page.locator("#bk-breed").fill("Мейн-кун");
+  await page.locator("#bk-comment").fill("Боїться фена");
+  await page.locator(".bk-submit").click();
+  await expect(page.locator("#bk-success")).toBeVisible();
+  expect(leads).toHaveLength(1);
+  await page.evaluate(() => {
+    window.bkClose();
+    window.bkOpen();
+  });
+  await expect(page.locator("#bk-form")).toBeVisible();
+  await expect(page.locator("#bk-name")).toHaveValue("");
+  await expect(page.locator("#bk-phone")).toHaveValue("+380 ");
+  await expect(page.locator("#bk-breed")).toHaveValue("");
+  await expect(page.locator("#bk-comment")).toHaveValue("");
+  await expect(page.locator("#bk-datetime")).toHaveValue("");
+});
+
 test("hero video: photo on phones without downloading the video, small video on desktop", async ({ page, isMobile }) => {
   const videos = [];
   page.on("request", (r) => /\.mp4($|\?)/.test(r.url()) && videos.push(r.url()));

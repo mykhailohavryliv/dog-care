@@ -1269,7 +1269,7 @@ const FOOTER_SOCIAL_DEFS = [
   {
     key: "viber",
     label: "Viber",
-    href: (v) => `viber://chat?number=${v}`,
+    href: (v) => DCContent.link("viber", v),
     fa: "fa-viber",
   },
 ];

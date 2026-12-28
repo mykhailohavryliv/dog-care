@@ -6059,7 +6059,10 @@
             : document.getElementById("bk-name");
           clearTimeout(bkFocusTimer);
           bkFocusTimer = setTimeout(function () {
-            if (modal.classList.contains("open")) first.focus();
+            /* don't steal focus if the user (or a script) already moved into a field */
+            var active = document.activeElement;
+            var inside = active && active !== modal && modal.contains(active) && !active.classList.contains("bk-modal");
+            if (modal.classList.contains("open") && !inside) first.focus();
           }, 50);
         }
         window.bkOpen = bkOpen;

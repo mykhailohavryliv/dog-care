@@ -180,6 +180,16 @@ test("booking dialog reopened after a lead is not closed by the old timer", asyn
   await expect(page.locator("#bk-name")).toHaveValue("Олена");
 });
 
+test("booking dialog does not pull focus back once a field is already focused", async ({ page }) => {
+  await page.goto("/grooming.html");
+  await page.evaluate(() => {
+    window.bkOpen();
+    document.getElementById("bk-phone").focus();
+  });
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => document.activeElement.id)).toBe("bk-phone");
+});
+
 test("booking dialog still closes by itself after a lead", async ({ page }) => {
   await page.clock.install();
   await fillRequired(page);

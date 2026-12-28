@@ -342,6 +342,38 @@ test("a negative number is flagged and not saved", async ({ page }) => {
   expect(await draftWritten(page, "services")).toBe(false);
 });
 
+test("a new service without a tab name and a title is not saved, a filled one is", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "services");
+  await page.getByRole("button", { name: /Додати послугу/ }).click();
+  const tab = page.locator(".ff", { has: page.getByText("Назва вкладки", { exact: true }) }).last();
+  const title = page.locator(".ff", { has: page.getByText("Заголовок", { exact: true }) }).last();
+
+  const dialogs = await saveDraft(page);
+  await expect(tab.locator(".ff-warn")).toContainText("назву вкладки");
+  await expect(title.locator(".ff-warn")).toContainText("заголовок");
+  await expect.poll(() => dialogs.length).toBe(1);
+  expect(await draftWritten(page, "services")).toBe(false);
+
+  await tab.locator("input").fill("Нова");
+  await title.locator("input").fill("Нова послуга");
+  await expect(tab.locator(".ff-warn")).toBeHidden();
+  await page.locator(".sb-save").click();
+  await expect.poll(() => draftWritten(page, "services")).toBe(true);
+});
+
+test("published services pass the required-field check", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openAdmin(page, "services");
+  const errors = await page.evaluate(() => {
+    const d = DCContent.defaults("services");
+    const tab = { key: "tab", required: true };
+    const title = { key: "title", required: true };
+    return d.flatMap((s) => [DCForms.fieldError(tab, s.tab), DCForms.fieldError(title, s.title)]).filter(Boolean);
+  });
+  expect(errors).toEqual([]);
+});
+
 test("price text: a range and an approximate price are fine, a negative or a word is not", async ({ page }) => {
   await signInAsAdmin(page);
   await openAdmin(page, "contacts");

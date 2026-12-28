@@ -5627,7 +5627,7 @@
                 esc(cat.note) +
                 "</span></div>"
               : "") +
-            '<button type="button" class="pkg-bookbtn" onclick="bkOpen()">Записатися ' +
+            '<button type="button" class="pkg-bookbtn" data-card="' + esc(cat.id || "") + '" onclick="bkOpenCard(this)">Записатися ' +
             '<span class="arr"><svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>' +
             "</article></div>"
           );
@@ -6029,7 +6029,10 @@
             "T" + p(d.getHours()) + ":" + p(d.getMinutes());
         }
 
-        function bkOpen() {
+        /* Price-card id → position of its service in the form's list (the labels are admin content). */
+        var BK_CARD_SERVICE = { hygiene: 0, full: 1, hard: 2, cats: 3, extra: 4 };
+
+        function bkOpen(opts) {
           var modal = document.getElementById("booking-modal");
           clearTimeout(bkCloseTimer);
           bkOpener = document.activeElement;
@@ -6053,6 +6056,11 @@
           if (bkSubmitLabel)
             document.getElementById("bk-btn-text").textContent = bkSubmitLabel;
           document.getElementById("bk-datetime").min = bkMinDate();
+          if (opts && typeof opts === "object") {
+            var opt = document.getElementById("bk-service").options[opts.service];
+            if (opt) opt.selected = true;
+            if (opts.pet) document.getElementById("bk-pet").value = opts.pet;
+          }
           /* focus into the dialog; on touch screens the dialog itself, so no keyboard pops up */
           var first = matchMedia("(pointer: coarse)").matches
             ? modal.querySelector(".bk-modal")
@@ -6066,6 +6074,17 @@
           }, 50);
         }
         window.bkOpen = bkOpen;
+
+        /* «Записатися» on a price card: open the form with that card's service (cats also as «Кіт»). */
+        function bkOpenCard(btn) {
+          var id = btn.getAttribute("data-card");
+          bkOpen(
+            Object.prototype.hasOwnProperty.call(BK_CARD_SERVICE, id)
+              ? { service: BK_CARD_SERVICE[id], pet: id === "cats" ? "Кіт" : "" }
+              : null,
+          );
+        }
+        window.bkOpenCard = bkOpenCard;
 
         function bkClose() {
           var modal = document.getElementById("booking-modal");

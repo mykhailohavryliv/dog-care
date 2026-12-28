@@ -110,3 +110,19 @@ test("hero video: photo on phones without downloading the video, small video on 
     expect(require("fs").statSync("assets/videos/hero-home.mp4").size).toBeLessThan(2 * 1024 * 1024);
   }
 });
+
+test("hero text has size-matched fallback fonts, so web fonts don't shift it (CLS)", async ({ page }) => {
+  const sub = page.locator(".dc-hero-sub").first();
+  const family = await sub.evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(family).toContain("Manrope Fallback");
+  const h1 = await page.locator("h1").evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(h1).toContain("Unbounded Fallback");
+  const rules = await page.evaluate(() =>
+    [...document.styleSheets]
+      .flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } })
+      .filter((r) => r.type === CSSRule.FONT_FACE_RULE && /Fallback/.test(r.style.fontFamily))
+      .map((r) => r.style.getPropertyValue("size-adjust")),
+  );
+  expect(rules).toHaveLength(2);
+  for (const v of rules) expect(v).toMatch(/%$/);
+});

@@ -110,3 +110,10 @@ test("hero video: photo on phones without downloading the video, small video on 
     expect(require("fs").statSync("assets/videos/hero-home.mp4").size).toBeLessThan(2 * 1024 * 1024);
   }
 });
+
+test("contacts next to the form are links: call, mail, map", async ({ page }) => {
+  const side = page.locator("#contact .dc-form-side");
+  await expect(side.locator('a[href^="tel:"]')).toHaveAttribute("href", "tel:+380661308884");
+  await expect(side.locator('a[href^="mailto:"]')).toHaveAttribute("href", /^mailto:.+@.+/);
+  await expect(side.locator('a[href^="https://maps.google.com/?q="]')).toContainText("Молодіжна");
+});

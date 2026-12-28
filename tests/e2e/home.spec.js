@@ -133,3 +133,12 @@ test("contacts next to the form are links: call, mail, map", async ({ page }) =>
   await expect(side.locator('a[href^="mailto:"]')).toHaveAttribute("href", /^mailto:.+@.+/);
   await expect(side.locator('a[href^="https://maps.google.com/?q="]')).toContainText("Молодіжна");
 });
+
+test("footer Viber link encodes «+» as %2B, same as on the grooming page", async ({ page }) => {
+  const home = await page.locator('.dc-footer a[href^="viber:"]').getAttribute("href");
+  expect(home).toMatch(/^viber:\/\/chat\?number=%2B\d+$/);
+  await page.goto("/grooming.html");
+  await expect(page.locator("h1")).toBeVisible();
+  const grooming = await page.locator('.dc-footer a[href^="viber:"]').first().getAttribute("href");
+  expect(home).toBe(grooming);
+});

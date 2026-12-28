@@ -791,8 +791,10 @@
       /* ── TOAST ── */
       .toast {
         position: fixed;
-        bottom: 24px;
+        /* above the unsaved-changes bar (.save-bar: bottom 18px + ~64px) */
+        bottom: 96px;
         right: 24px;
+        max-width: calc(100vw - 48px);
         background: var(--dark);
         color: white;
         padding: 12px 20px;

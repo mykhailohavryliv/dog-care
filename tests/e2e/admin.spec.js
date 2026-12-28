@@ -481,3 +481,26 @@ test("admins tab field has an accessible name", async ({ page }) => {
   await page.getByText("Email нового адміна").click();
   await expect(page.locator("#adm-new-email")).toBeFocused();
 });
+
+for (const width of [979, 390]) {
+  test(`сповіщення не перекриває панель незбережених змін (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await signInAsAdmin(page);
+    await openAdmin(page, "home");
+    await openSection(page, "SEO і превʼю посилань");
+    await page.locator(".ff-input").first().fill("Назва");
+    await expect(page.locator("#save-bar")).toBeVisible();
+    await page.evaluate(() => {
+      const t = document.getElementById("toast");
+      t.textContent = "Чернетку видалено";
+      t.classList.add("show");
+      t.style.transition = "none";
+    });
+    const toast = await page.locator("#toast").boundingBox();
+    for (const sel of [".sb-cancel", ".sb-save"]) {
+      const b = await page.locator(sel).boundingBox();
+      const overlap = toast.x < b.x + b.width && toast.x + toast.width > b.x && toast.y < b.y + b.height && toast.y + toast.height > b.y;
+      expect(overlap, sel).toBe(false);
+    }
+  });
+}

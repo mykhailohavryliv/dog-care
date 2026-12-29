@@ -11,7 +11,11 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.DCFirebase = api;
 })(typeof self !== "undefined" ? self : this, function () {
-  const LIVE_HOSTS = ["dog-care-sandy.vercel.app", "dog-care.mykhailo-havryliv-work.workers.dev"];
+  const LIVE_HOSTS = [
+    "dog-care-sandy.vercel.app",
+    "dog-care.mykhailo-havryliv-work.workers.dev",
+    "dog-care.dogcare47.workers.dev", // the Worker in the client's Cloudflare account
+  ];
 
   const LIVE = {
     apiKey: "AIzaSyDFtRAWaJ5Rg67FS6VRb9Z9wL675BO5H0w",

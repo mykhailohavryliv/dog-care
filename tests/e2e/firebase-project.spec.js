@@ -23,6 +23,7 @@ async function projectOn(page, origin, file) {
 for (const file of ["/index.html", "/grooming.html"]) {
   test(`${file} reads the live base on the live site and the test base on a preview`, async ({ page }) => {
     expect(await projectOn(page, "https://dog-care-sandy.vercel.app", file)).toBe("dog-care-9aef2");
+    expect(await projectOn(page, "https://dog-care.dogcare47.workers.dev", file)).toBe("dog-care-9aef2");
     expect(await projectOn(page, "https://dog-care-abc123-team.vercel.app", file)).toBe("dog-care-prewie");
   });
 }
@@ -40,5 +41,6 @@ test("admin.html works with the live base on the live site and with the test bas
     });
   });
   expect(await projectOn(page, "https://dog-care-sandy.vercel.app", "/admin.html")).toBe("dog-care-9aef2");
+  expect(await projectOn(page, "https://dog-care.dogcare47.workers.dev", "/admin.html")).toBe("dog-care-9aef2");
   expect(await projectOn(page, "https://dog-care-abc123-team.vercel.app", "/admin.html")).toBe("dog-care-prewie");
 });

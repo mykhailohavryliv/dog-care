@@ -1,7 +1,7 @@
 // Which Firebase project the site works with. One file for the pages (window.DCFirebase) and for
 // api/cloudinary-sign.js (require), so the browser and the server always pick the same project.
 //
-// Only the addresses in LIVE_HOSTS use the live project. Everything else (Vercel and Cloudflare
+// Only the addresses in LIVE_HOSTS use the live project. Everything else (Cloudflare
 // previews, localhost, an address nobody listed) gets the test project, so it can't change the live site.
 // A new domain of the live site has to be added to LIVE_HOSTS, or it shows the test content.
 //
@@ -14,7 +14,6 @@
   const LIVE_HOSTS = [
     "dogcare.com.ua", // the site's own domain
     "www.dogcare.com.ua",
-    "dog-care-sandy.vercel.app",
     "dog-care.mykhailo-havryliv-work.workers.dev",
     "dog-care.dogcare47.workers.dev", // the Worker in the client's Cloudflare account
   ];

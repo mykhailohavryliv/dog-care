@@ -1,8 +1,7 @@
-# Preview agent: a manual tester. Opens the Vercel preview of a pull request in a real browser and checks
+# Preview agent: a manual tester. Opens the Cloudflare preview of a pull request in a real browser and checks
 # what qa-auto.yml can't: the real server, published content, the look on a computer and an iPhone screen.
 # Runs when the issue has the section "Перевірити на preview" filled in, or when the label "qa-preview" is
 # added (remove and add it to run again). Off until CLAUDE_ENABLED is "true".
-# Secret VERCEL_AUTOMATION_BYPASS_SECRET: needed if previews ask to log in to Vercel.
 # Secrets ADMIN_PREVIEW_EMAIL, ADMIN_PREVIEW_PASSWORD: an admin of the test Firebase project only, never of the live
 # one. Without them the agent can't check the admin panel.
 name: QA preview
@@ -29,7 +28,6 @@ jobs:
       contents: read
       pull-requests: read
       issues: read
-      deployments: read
     outputs:
       report: ${{ steps.report.outputs.report }}
     env:
@@ -67,30 +65,26 @@ jobs:
           } > "$RUNNER_TEMP/prompt.md"
           echo "issue=$issue" >> "$GITHUB_OUTPUT"
 
-      - name: Wait for the Vercel preview of this commit
+      - name: Wait for the Cloudflare preview of this commit
         id: site
         if: steps.task.outputs.issue != ''
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
-          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
           url=
           for _ in $(seq 40); do
-            id=$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$SHA&environment=Preview" --jq '[.[] | select(.creator.login == "vercel[bot]")][0].id // empty')
-            if [ -n "$id" ]; then
-              url=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '[.[] | select(.state == "success")][0].environment_url // empty')
-              [ -z "$url" ] || break
-            fi
+            # Cloudflare writes the address of each build in its comment on the pull request
+            url=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[] | {login: .user.login, body} | @json' |
+              node .github/qa-preview/preview-url.js "$SHA")
+            [ -z "$url" ] || break
             sleep 15
           done
-          [[ "$url" =~ ^https://dog-care-[a-z0-9-]+\.vercel\.app/?$ ]] || { echo "::error::No Vercel preview for $SHA in 10 minutes"; exit 1; }
-          url=${url%/}
-          header=()
-          [ -z "$VERCEL_BYPASS" ] || header=(-H "x-vercel-protection-bypass: $VERCEL_BYPASS")
-          code=$(curl -s -o "$RUNNER_TEMP/home.html" -w '%{http_code}' "${header[@]}" "$url/")
+          [ -n "$url" ] || { echo "::error::No Cloudflare preview for $SHA in 10 minutes"; exit 1; }
+          code=$(curl -s -o "$RUNNER_TEMP/home.html" -w '%{http_code}' "$url/" || true)
           if [ "$code" != 200 ] || ! grep -q 'Dog Care' "$RUNNER_TEMP/home.html"; then
-            echo "::error::The preview answers $code instead of the site. If it asks to log in to Vercel, create a key in Vercel (Settings → Deployment Protection → Protection Bypass for Automation) and save it as the repository secret VERCEL_AUTOMATION_BYPASS_SECRET"
+            echo "::error::The preview answers $code instead of the site. Check that preview URLs of the Worker dog-care are on and open without a login (Cloudflare → Workers → dog-care → Settings → Domains & Routes)"
             exit 1
           fi
           echo "origin=$url" >> "$GITHUB_OUTPUT"
@@ -105,7 +99,6 @@ jobs:
         if: steps.site.outputs.origin != ''
         env:
           PREVIEW_ORIGIN: ${{ steps.site.outputs.origin }}
-          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           QA_EMAIL: ${{ secrets.ADMIN_PREVIEW_EMAIL }}
           QA_PASSWORD: ${{ secrets.ADMIN_PREVIEW_PASSWORD }}
         run: |
@@ -118,7 +111,7 @@ jobs:
             def server($args): {
               command: $bin,
               args: (["--headless", "--isolated", "--block-service-workers", "--init-page", $guard] + $args),
-              env: { PREVIEW_ORIGIN: env.PREVIEW_ORIGIN, VERCEL_BYPASS: env.VERCEL_BYPASS, QA_EMAIL: env.QA_EMAIL, QA_PASSWORD: env.QA_PASSWORD }
+              env: { PREVIEW_ORIGIN: env.PREVIEW_ORIGIN, QA_EMAIL: env.QA_EMAIL, QA_PASSWORD: env.QA_PASSWORD }
             };
             { mcpServers: {
               desktop: server(["--browser", "chromium", "--viewport-size", "1280x800"]),
@@ -167,7 +160,6 @@ jobs:
         env:
           CLAIMS: ${{ steps.claude.outputs.structured_output }}
           PREVIEW_ORIGIN: ${{ steps.site.outputs.origin }}
-          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           QA_EMAIL: ${{ secrets.ADMIN_PREVIEW_EMAIL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |

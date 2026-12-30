@@ -105,6 +105,15 @@ test("wrangler serves 404.html for missing files and publishes it", () => {
   assert.match(read(".assetsignore"), /^!\/404\.html$/m);
 });
 
+test("addresses of the old site redirect to existing pages", () => {
+  const rules = Object.fromEntries(
+    read("_redirects").split("\n").filter((l) => l.startsWith("/")).map((l) => l.split(/\s+/)).map(([from, ...to]) => [from, to.join(" ")]),
+  );
+  for (const p of ["/grooming", "/grooming/"]) assert.equal(rules[p], "/grooming.html 301", p);
+  for (const p of ["/zoomarket", "/zoomarket/"]) assert.equal(rules[p], "/ 302", p);
+  assert.equal(rules["/"], "/index.html 200");
+});
+
 test("videos answer byte ranges (Safari needs 206)", async () => {
   const v = "/assets/videos/a.mp4";
   const full = await get(v);

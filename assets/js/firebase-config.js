@@ -12,6 +12,8 @@
   else root.DCFirebase = api;
 })(typeof self !== "undefined" ? self : this, function () {
   const LIVE_HOSTS = [
+    "dogcare.com.ua", // the site's own domain
+    "www.dogcare.com.ua",
     "dog-care-sandy.vercel.app",
     "dog-care.mykhailo-havryliv-work.workers.dev",
     "dog-care.dogcare47.workers.dev", // the Worker in the client's Cloudflare account

@@ -10,6 +10,8 @@ test("the live addresses use the live project", () => {
     "dog-care-sandy.vercel.app",
     "dog-care.mykhailo-havryliv-work.workers.dev",
     "dog-care.dogcare47.workers.dev",
+    "dogcare.com.ua",
+    "www.dogcare.com.ua",
     "DOG-CARE-SANDY.vercel.app",
     "dog-care-sandy.vercel.app:443",
   ])
@@ -23,6 +25,8 @@ test("previews, localhost and unknown addresses use the test project", () => {
     "e2e90bc8-dog-care.mykhailo-havryliv-work.workers.dev",
     "e2e90bc8-dog-care.dogcare47.workers.dev",
     "test.dogcare47.workers.dev",
+    "test.dogcare.com.ua",
+    "dogcare.com.ua.evil.example",
     "localhost:3000",
     "127.0.0.1",
     "dog-care-sandy.vercel.app.evil.example",

@@ -20,7 +20,7 @@ test.beforeEach(() => {
   };
 });
 
-const LIVE = "dog-care-sandy.vercel.app";
+const LIVE = "dog-care.dogcare47.workers.dev";
 async function call({ auth, host = LIVE, origin = "https://" + host, method = "POST" } = {}) {
   const headers = { host };
   if (origin) headers.origin = origin;
@@ -62,7 +62,7 @@ test("admin gets signed params; Firestore is asked with the admin's own token", 
 });
 
 test("on a preview the admin is looked up in the test project, not in the live one", async () => {
-  const res = await call({ auth: "Bearer " + token("uid_1"), host: "dog-care-abc123-team.vercel.app" });
+  const res = await call({ auth: "Bearer " + token("uid_1"), host: "e2e90bc8-dog-care.dogcare47.workers.dev" });
   assert.equal(res.statusCode, 200);
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /projects\/dog-care-prewie\/databases\//);

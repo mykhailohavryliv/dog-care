@@ -102,9 +102,6 @@ async function guard(route) {
     // Sent outside the page: with route.continue the browser's list of requests shows the changed body.
     return route.fulfill({ response: await route.fetch({ postData }) });
   }
-  const secret = process.env.VERCEL_BYPASS;
-  if (secret && new URL(url).origin === origin)
-    return route.continue({ headers: { ...request.headers(), "x-vercel-protection-bypass": secret } });
   return route.continue();
 }
 

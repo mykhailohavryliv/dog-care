@@ -4,7 +4,7 @@
   "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // The repo root is the site, as on Vercel. .assetsignore lists what may be published.
+  // The repo root is the site. .assetsignore lists what may be published.
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

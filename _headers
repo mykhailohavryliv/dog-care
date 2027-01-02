@@ -1,4 +1,4 @@
-# Cloudflare's copy of the headers in vercel.json (tests/cloudflare.test.js checks that they match).
+# Headers of the static files. SECURITY_HEADERS in cloudflare/worker.mjs repeats the first group (tests/cloudflare.test.js checks both).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

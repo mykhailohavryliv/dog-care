@@ -4,8 +4,9 @@ const init = require("../.github/qa-preview/guard.js");
 const { isAllowed, realSignIn, PLACEHOLDER, TEST_PROJECT, TEST_API_KEY } = init;
 const { TEST, LIVE } = require("../assets/js/firebase-config.js");
 const { report } = require("../.github/qa-preview/report.js");
+const { previewUrl } = require("../.github/qa-preview/preview-url.js");
 
-const origin = "https://dog-care-abc.vercel.app";
+const origin = "https://bf31a1d2-dog-care.dogcare47.workers.dev";
 
 test("the preview agent can read the site and its content", () => {
   for (const [url, method] of [
@@ -26,7 +27,7 @@ test("the preview agent can't send a lead, sign in, write or leave the preview",
     [`${db}/v1/projects/p/databases/(default)/documents:commit`, "POST"],
     [`${db}/v1/projects/p/databases/(default)/documents/site_content/home`, "PATCH"],
     ["https://api.cloudinary.com/v1_1/x/image/upload", "POST"],
-    ["https://dog-care.vercel.app/", "GET"],
+    ["https://dog-care.dogcare47.workers.dev/", "GET"],
     [`${origin}.example.com/`, "GET"],
     ["not a url", "GET"],
   ])
@@ -133,4 +134,19 @@ test("a problem is red and says how to repeat it", () => {
   const text = verdict(one("problem"), []);
   assert.match(text, /^## QA preview: ❌/);
   assert.match(text, /1\. Відкрити/);
+});
+
+test("the preview address comes only from Cloudflare's comment about this commit", () => {
+  const bot = "cloudflare-workers-and-pages[bot]";
+  const comment = (url, login = bot, commit_hash = "abc") => ({
+    login,
+    body: `[cloudflare-bot-data]: #${Buffer.from(JSON.stringify({ rows: [{ commit_hash, deployment_urls: [url] }] })).toString("base64")}\n\ntext`,
+  });
+  assert.equal(previewUrl([{ login: "someone", body: "hi" }, comment(origin)], "abc"), origin);
+  assert.equal(previewUrl([], "abc"), "");
+  assert.equal(previewUrl([comment(origin)], "def"), "", "another commit");
+  assert.equal(previewUrl([comment(origin, "someone")], "abc"), "", "another author");
+  assert.equal(previewUrl([{ login: bot, body: "[cloudflare-bot-data]: #e30=" }], "abc"), "", "no builds yet");
+  for (const url of ["https://dog-care.dogcare47.workers.dev", "https://evil.example", `${origin}.evil.example`, `${origin}/x`])
+    assert.equal(previewUrl([comment(url)], "abc"), "", url);
 });

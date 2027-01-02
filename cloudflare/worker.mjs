@@ -1,5 +1,5 @@
 // Cloudflare entry point. Pages and assets are served by Cloudflare itself (see wrangler.jsonc);
-// this Worker runs the same api/*.js handlers that Vercel runs, and serves the videos.
+// this Worker runs the api/*.js handlers and serves the videos.
 //
 // Secrets (Cloudflare → Workers → dog-care → Settings → Variables and Secrets):
 //   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
@@ -35,7 +35,7 @@ function respond(body, status, headers) {
 
 const jsonError = (status, error) => respond(JSON.stringify({ error }), status, { "Content-Type": "application/json; charset=utf-8" });
 
-// Runs a Vercel-style (req, res) handler and returns what it sent as a Response.
+// Runs a Node-style (req, res) handler and returns what it sent as a Response.
 async function runHandler(handler, request, url, query) {
   const headers = Object.fromEntries(request.headers);
   // Cloudflare passes x-forwarded-* from the client through, so take the trusted values instead.

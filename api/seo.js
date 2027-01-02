@@ -1,4 +1,4 @@
-// /robots.txt and /sitemap.xml (rewritten here in vercel.json). Built per request from the
+// /robots.txt and /sitemap.xml (routed here in cloudflare/worker.mjs). Built per request from the
 // host, so absolute URLs are right on the production domain without hard-coding it.
 
 const PAGES = ["/", "/grooming.html", "/privacy.html"];

@@ -40,8 +40,7 @@ if (require.main === module) {
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).size > 0) : [];
   let text = report({ claims, files, preview: process.env.PREVIEW_ORIGIN, runUrl: process.env.RUN_URL });
   // the comment is public
-  for (const secret of [process.env.VERCEL_BYPASS, process.env.QA_EMAIL])
-    if (secret) text = text.replaceAll(secret, "***");
+  if (process.env.QA_EMAIL) text = text.replaceAll(process.env.QA_EMAIL, "***");
   console.log(text);
 }
 

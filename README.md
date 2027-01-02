@@ -6,8 +6,7 @@ server handlers in `api/`: `send-telegram.js` sends booking requests to Telegram
 on the server), `cloudinary-sign.js` signs photo uploads for admins, `seo.js` builds `robots.txt` and
 `sitemap.xml`.
 
-The site runs on **Cloudflare Workers** only. Vercel is being switched off (#84); until then its old
-project still builds previews from GitHub. Content lives in Firebase (Firestore), photos in Cloudinary.
+The site runs on **Cloudflare Workers** only. Content lives in Firebase (Firestore), photos in Cloudinary.
 
 ## Hosting (Cloudflare)
 

@@ -37,12 +37,14 @@ const get = (p, headers) => worker.fetch(new Request(SITE + p, { headers }), env
 const post = (headers, body = JSON.stringify(VALID), p = "/api/send-telegram") =>
   worker.fetch(new Request(SITE + p, { method: "POST", headers: { origin: SITE, "cf-connecting-ip": "1.2.3.4", ...headers }, body }), env);
 
-function vercelHeaders(source) {
-  const rule = JSON.parse(read("vercel.json")).headers.find((h) => h.source === source);
-  return Object.fromEntries(rule.headers.map((h) => [h.key, h.value]));
-}
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+};
 
-test("_headers and the worker send the same headers as vercel.json", async () => {
+test("_headers and the worker send the same security headers", async () => {
   const rules = {};
   let current;
   for (const line of read("_headers").split("\n")) {
@@ -50,9 +52,9 @@ test("_headers and the worker send the same headers as vercel.json", async () =>
     if (!line.startsWith(" ")) current = rules[line.trim()] = {};
     else current[line.slice(0, line.indexOf(":")).trim()] = line.slice(line.indexOf(":") + 1).trim();
   }
-  assert.deepEqual(rules, { "/*": vercelHeaders("/(.*)"), "/admin.html": vercelHeaders("/admin.html") });
+  assert.deepEqual(rules, { "/*": SECURITY_HEADERS, "/admin.html": { "X-Robots-Tag": "noindex, nofollow" } });
   const res = await get("/robots.txt");
-  for (const [k, v] of Object.entries(vercelHeaders("/(.*)"))) assert.equal(res.headers.get(k), v, k);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) assert.equal(res.headers.get(k), v, k);
 });
 
 test("every api/*.js handler has a route in the worker", () => {

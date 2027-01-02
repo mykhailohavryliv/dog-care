@@ -3,9 +3,9 @@
 // The admin page sends its Firebase ID token. We read /admins/{uid} from Firestore over REST *with
 // that token*: Firestore itself verifies the token and applies firestore.rules (a user may read only
 // their own admins doc), so a 200 means "valid token of an admin" — no service account or JWT code
-// needed here. Then the upload parameters are signed with the API secret, which never leaves Vercel.
+// needed here. Then the upload parameters are signed with the API secret, which never leaves the server.
 //
-// Env (Vercel → Settings → Environment Variables):
+// Env (Cloudflare → Worker dog-care → Settings → Variables and Secrets):
 //   CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET   — Cloudinary → Settings → API Keys
 //   CLOUDINARY_CLOUD_NAME                       — optional, defaults to the site's cloud
 

@@ -1,7 +1,6 @@
-// Vercel serverless function, served at /api/send-telegram from this same
-// project (the whole repo — static pages + this function — deploys as one
-// Vercel project). Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID as encrypted
-// env vars in the Vercel project settings — never commit real values here.
+// Served at /api/send-telegram by the Cloudflare Worker (cloudflare/worker.mjs).
+// Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID as secrets of the Worker — never
+// commit real values here.
 //
 // Takes the raw form fields ({ page, name, phone, pet, breed, service, date,
 // message, website }), validates them and builds the Telegram message itself
@@ -10,9 +9,9 @@
 
 const DCLead = require("../assets/js/lead.js");
 
-// Best-effort limit per client IP. Function instances are reused (Fluid
-// Compute) but not shared, so this only slows a flood down; a Vercel Firewall
-// rate-limit rule on /api/send-telegram is the real limit (see README).
+// Best-effort limit per client IP. Worker instances are reused but not shared,
+// so this only slows a flood down; LEAD_LIMIT in wrangler.jsonc and a Cloudflare
+// rate-limiting rule on /api/send-telegram are the real limits (see README).
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
 const hits = new Map();
